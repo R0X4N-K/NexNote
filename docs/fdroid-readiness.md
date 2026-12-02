@@ -1,9 +1,8 @@
 # F-Droid submission record
 
-This is a historical record of the 1.0.1 submission, last updated on
-23 August 2026. It does not establish the review status or build results of
-later releases. See the [merge request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620)
-for subsequent activity.
+This record follows the NexNote submission from 1.0.1 to 1.0.5.
+See the [merge request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620)
+for the current review status.
 
 ## Public records
 
@@ -25,9 +24,8 @@ counts describe those releases only.
 
 ## Maintaining the submission
 
-The local [metadata template](fdroid-submission-template.yml) now describes
-1.0.3, version code 35. It is separate from the historical 1.0.1 evidence above
-and from the recipe maintained in `fdroiddata`.
+The local [metadata template](fdroid-submission-template.yml) mirrors the recipe
+proposed in `fdroiddata`. Check the merge request for subsequent recipe changes.
 
 For a new release:
 
@@ -45,7 +43,7 @@ on its build servers.
 
 ## Release preparation — 2026-09-18
 
-The metadata template now targets 1.0.4 (version code 36, tag v1.0.4),
+The metadata template then targeted 1.0.4 (version code 36, tag v1.0.4),
 retaining the 1.0.3 build entry and the production signing certificate.
 The earlier results above remain historical evidence only. Verification of
 1.0.4 on F-Droid and replacement of the pre-restyling store screenshots
@@ -61,7 +59,7 @@ share intents. These are focused device results, not a full device-suite run.
 
 The two Fastlane screenshots now show the 1.0.5 interface and synthetic notes;
 see the [asset inventory](fdroid-asset-inventory.md) for capture details and hashes.
-The metadata template retains the earlier build entries and adds 1.0.5.
+The metadata template retained the earlier build entries and added 1.0.5.
 The 1.0.4 [F-Droid pipeline #2860628475](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/2860628475)
 passed all nine jobs and verified reproducibility. The 1.0.5 server result must
 be recorded separately after its signed APK is published.
@@ -89,13 +87,23 @@ bold text, and checked list item correctly.
 
 ## F-Droid reproducibility verification — 2026-09-18
 
-The existing [merge request !46620](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620)
-now includes [commit 667a7970](https://gitlab.com/R0X4N-K/fdroiddata/-/commit/667a7970297783cc815522cf7e8ae81c8dbac38f),
+The [merge request !46620](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620)
+received [commit 667a7970](https://gitlab.com/R0X4N-K/fdroiddata/-/commit/667a7970297783cc815522cf7e8ae81c8dbac38f),
 adding 1.0.5 / code 37 / tag v1.0.5 without changing the pinned signing key.
-The local submission template matches that metadata apart from its introductory
-comment. The [build job](https://gitlab.com/R0X4N-K/fdroiddata/-/jobs/16595014854)
+The [build job](https://gitlab.com/R0X4N-K/fdroiddata/-/jobs/16595014854)
 successfully compared the rebuilt code-37 APK with the supplied reference binary
 and accepted the production signer. It also reverified the historical builds 35
 and 36. [Pipeline #2862358067](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/2862358067)
 passed all nine jobs, including `fdroid build`, `check apk`, `checkupdates`, and
-`fdroid rewritemeta`. F-Droid publication remains pending maintainer review and merge.
+`fdroid rewritemeta`.
+
+## Review follow-up — 2026-12-02
+
+On 1 October, the [reviewer requested](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620#note_3939964304)
+removal of older builds, a full source commit hash and a rebase onto `master`.
+The merge request was [closed for inactivity](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620#note_4130447057)
+on 31 October. On 2 December, the merge request was [reopened and updated](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620#note_4379364203).
+The rebased recipe contains only 1.0.5 (code 37)
+and pins source commit `ab4456e2cd26184361c044e4906f97c18a58d64f`.
+See [pipeline #3144658876](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/3144658876)
+for the build status. Publication awaits maintainer review and merge.
