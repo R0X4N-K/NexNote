@@ -1,4 +1,4 @@
-# Universal optimized metadata template for fdroid/fdroiddata merge request !46620.
+# Metadata template for fdroid/fdroiddata merge request !46620.
 Categories:
   - Note
 License: GPL-3.0-only
@@ -14,23 +14,9 @@ Repo: https://github.com/R0X4N-K/NexNote.git
 Binaries: https://github.com/R0X4N-K/NexNote/releases/download/v%v/NexNote-v%v.apk
 
 Builds:
-  - versionName: 1.0.3
-    versionCode: 35
-    commit: 78324d9ed653cc512d1d00a1467f8b23563ee73a
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 1.0.4
-    versionCode: 36
-    commit: v1.0.4
-    subdir: app
-    gradle:
-      - yes
-
   - versionName: 1.0.5
     versionCode: 37
-    commit: v1.0.5
+    commit: ab4456e2cd26184361c044e4906f97c18a58d64f
     subdir: app
     gradle:
       - yes
