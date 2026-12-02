@@ -83,10 +83,11 @@ creating a release tag: its version must match the build configuration.
 
 The F-Droid submission is tracked in
 [merge request !46620](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620).
-The submission remains under review. The metadata targets 1.0.5;
-[F-Droid's build job](https://gitlab.com/R0X4N-K/fdroiddata/-/jobs/16595014854)
-verified its reproducibility against the upstream-signed APK. Publication awaits
-the F-Droid maintainers' review and merge.
+The merge request was reopened on 2 December 2026. The rebased submission
+targets only 1.0.5 and pins the release commit.
+See the [pipeline for the rebased submission](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/3144658876)
+for the latest build status. Publication awaits the F-Droid maintainers' review
+and merge.
 Store screenshots show the 1.0.5 interface with synthetic example notes; see the
 [asset inventory](docs/fdroid-asset-inventory.md).
 See the [build guide](docs/fdroid-build-supply-chain.md),
