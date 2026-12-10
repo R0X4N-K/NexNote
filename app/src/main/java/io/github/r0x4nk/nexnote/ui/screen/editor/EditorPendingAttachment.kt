@@ -17,8 +17,10 @@ internal class EditorPendingAttachment(
     private val onError: () -> Unit = {},
     private val readVaultState: (suspend () -> VaultState)? = null
 ) {
+    private data class Target(val noteId: Long, val insertionOffset: Int?)
+
     private val mutex = Mutex()
-    private var targetId: Long? = null
+    private var target: Target? = null
     private var result: (() -> Unit)? = null
     private var revision = 0L
     private val pending = MutableStateFlow(false)
@@ -33,31 +35,34 @@ internal class EditorPendingAttachment(
         if (state == VaultState.NOT_CONFIGURED) cancel()
     }
 
-    suspend fun prepare(): Boolean = mutex.withLock {
-        if (targetId != null || !canEdit() || !hasVaultAccess()) return@withLock false
+    suspend fun prepare(insertionOffset: Int? = null): Boolean = mutex.withLock {
+        if (target != null || !canEdit() || !hasVaultAccess()) return@withLock false
         val expectedRevision = revision
         if (!persist() || !canEdit() || !hasVaultAccess() || revision != expectedRevision) return@withLock false
-        targetId = currentState().noteId.takeIf { it != EditorViewModel.NO_ID }
-        targetId != null
+        val id = currentState().noteId
+        if (id == EditorViewModel.NO_ID) return@withLock false
+        target = Target(id, insertionOffset)
+        true
     }
 
-    fun accept(import: () -> Unit) {
-        if (targetId == null || pending.value) return
-        result = import
+    fun accept(import: (Int?) -> Unit) {
+        val request = target ?: return
+        if (pending.value) return
+        result = { import(request.insertionOffset) }
         pending.value = true
     }
 
     fun cancel() {
         revision++
         result = null
-        targetId = null
+        target = null
         pending.value = false
     }
 
     /** Called only while the editor is RESUMED, after the normal auto-lock checks. */
     suspend fun resume() = mutex.withLock {
         val import = result ?: return@withLock
-        val id = targetId ?: return@withLock
+        val id = target?.noteId ?: return@withLock
         if (currentState().noteId != id) {
             cancel()
             return@withLock

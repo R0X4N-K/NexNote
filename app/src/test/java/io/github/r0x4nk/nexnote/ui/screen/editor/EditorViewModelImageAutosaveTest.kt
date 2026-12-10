@@ -2,9 +2,11 @@ package io.github.r0x4nk.nexnote.ui.screen.editor
 
 import io.github.r0x4nk.nexnote.data.db.entity.NoteEntity
 import io.github.r0x4nk.nexnote.domain.model.Note
+import io.github.r0x4nk.nexnote.domain.repository.VaultNoteRepository
 import io.github.r0x4nk.nexnote.domain.usecase.GetVaultNoteByIdUseCase
 import io.github.r0x4nk.nexnote.domain.usecase.SaveVaultNoteUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -20,6 +22,29 @@ import java.io.ByteArrayInputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorViewModelImageAutosaveTest : EditorViewModelTestBase() {
+
+    @Test
+    fun `photo selection preserves order surrounding text and the position after the last image`() = runTest {
+        val vm = viewModel()
+        vm.onContentChange("Head\nTail")
+        val opened = mutableListOf<Int>()
+        val photos = listOf(3, 1, 2).map { number ->
+            { opened += number; byteArrayOf(number.toByte()).inputStream() }
+        }
+        vm.onImagesPicked(photos, 4)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(listOf(3, 1, 2), opened)
+        assertEquals(3, state.imagePaths.distinct().size)
+        val images = state.imagePaths.joinToString("\n") { "![image]($it)" }
+        assertEquals("Head\n$images\nTail", state.content)
+        assertEquals(state.content.indexOf("Tail"), state.contentSelectionOffset)
+        vm.undoContentChange()
+        assertEquals("Head\nTail", vm.uiState.value.content)
+        vm.redoContentChange()
+        assertEquals(state.content, vm.uiState.value.content)
+    }
 
     @Test
     fun `onImagePicked saves new note before inserting image`() = runTest {
@@ -129,6 +154,40 @@ class EditorViewModelImageAutosaveTest : EditorViewModelTestBase() {
         assertEquals(0, fakeNoteDao.insertedCount)
         assertEquals(0, fakeNoteDao.updatedCount)
         assertFalse(state.isDirty)
+    }
+
+    @Test
+    fun `typing during a vault batch save is retained in the editor and the next save`() = runTest {
+        val notes = FakeEditorVaultNoteRepository().apply {
+            addNote(Note(id = 77L, content = "Original", isInVault = true))
+        }
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val vault = object : VaultNoteRepository by notes {
+            override suspend fun saveVaultNote(note: Note): Long {
+                started.complete(Unit)
+                release.await()
+                return notes.saveVaultNote(note)
+            }
+        }
+        val vm = viewModel(
+            mode = EditorMode.VaultNote(77L),
+            getVaultNoteById = GetVaultNoteByIdUseCase(vault),
+            saveVaultNote = SaveVaultNoteUseCase(vault)
+        )
+        runCurrent()
+        vm.onImagesPicked(listOf({ byteArrayOf(1).inputStream() }, { byteArrayOf(2).inputStream() }), 0)
+        started.await()
+        vm.onContentChange("Typed during save")
+        release.complete(Unit)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(2, state.imagePaths.size)
+        assertTrue(state.content.endsWith("Typed during save"))
+        assertEquals(state.content, notes.getVaultNoteById(77L)!!.content)
+        vm.undoContentChange()
+        assertEquals("Typed during save", vm.uiState.value.content)
     }
 
     @Test

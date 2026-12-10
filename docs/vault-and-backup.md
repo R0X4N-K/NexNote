@@ -50,8 +50,8 @@ auto-lock. If the Vault locks, unlock in the editor to finish importing, or canc
 to discard the selection. An incorrect PIN leaves it pending.
 
 The pending selection stays in the editor ViewModel. It is not saved to disk and
-does not contain a copy of the note, PIN, or key. The file is not opened until
-unlock succeeds. After process death, select the file again. A new lock pauses
+does not contain a copy of the note, PIN, or key. Files in the selection are opened only after
+unlock succeeds. After process death, select the files again. A new lock pauses
 resumption until the next unlock; cancellation, Vault reset, or a switch to a
 different note discards the selection.
 

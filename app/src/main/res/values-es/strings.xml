@@ -63,8 +63,8 @@
         <item quantity="other">+%1$d más</item>
     </plurals>
     <string name="attachment_add">Añadir archivo adjunto</string>
-    <string name="attachment_photo">Foto o imagen</string>
-    <string name="attachment_document">Documento u otro archivo</string>
+    <string name="attachment_photo">Fotos o imágenes</string>
+    <string name="attachment_document">Documentos u otros archivos</string>
     <string name="attachment_formats">PDF, documentos, audio y más</string>
     <string name="attachment_open">Abrir archivo adjunto</string>
     <string name="attachment_open_failed">Ninguna aplicación puede abrir este archivo o el adjunto no está disponible.</string>

@@ -13,7 +13,7 @@ internal class AttachmentImportJournal(
     private val directory get() = File(filesDir, "attachment-imports")
 
     fun begin(path: String): File {
-        require(NoteAttachment.isAttachmentPath(path))
+        require(importPath(path.substringAfterLast('/')) == path)
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Cannot create import journal")
         }
@@ -32,8 +32,7 @@ internal class AttachmentImportJournal(
         directory.listFiles()?.forEach { marker ->
             if (marker.name.startsWith("$session--")) return@forEach
             val name = marker.name.substringAfter("--", "")
-            val path = "${NoteAttachment.DIRECTORY}/$name"
-            if (!NoteAttachment.isAttachmentPath(path)) return@forEach
+            val path = importPath(name) ?: return@forEach
             val owner = name.removePrefix("note_").substringBefore('_').toLongOrNull() ?: return@forEach
             val target = File(filesDir, path)
             val partial = File(target.parentFile, "${target.name}.part")
@@ -49,6 +48,13 @@ internal class AttachmentImportJournal(
     }
 
     companion object {
+        private val imageName = Regex("""note_[0-9]+_img_[0-9]+\.jpg""")
+
+        private fun importPath(name: String): String? {
+            if (imageName.matches(name)) return "images/$name"
+            return "${NoteAttachment.DIRECTORY}/$name".takeIf(NoteAttachment::isAttachmentPath)
+        }
+
         private val PROCESS_SESSION = UUID.randomUUID().toString()
     }
 }

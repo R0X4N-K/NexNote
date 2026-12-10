@@ -63,8 +63,8 @@
         <item quantity="other">+%1$d autres</item>
     </plurals>
     <string name="attachment_add">Ajouter une pièce jointe</string>
-    <string name="attachment_photo">Photo ou image</string>
-    <string name="attachment_document">Document ou autre fichier</string>
+    <string name="attachment_photo">Photos ou images</string>
+    <string name="attachment_document">Documents ou autres fichiers</string>
     <string name="attachment_formats">PDF, documents, audio et plus</string>
     <string name="attachment_open">Ouvrir la pièce jointe</string>
     <string name="attachment_open_failed">Aucune application ne peut ouvrir ce fichier ou la pièce jointe est indisponible.</string>

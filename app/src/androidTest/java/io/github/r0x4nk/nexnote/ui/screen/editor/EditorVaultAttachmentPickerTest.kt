@@ -18,6 +18,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.r0x4nk.nexnote.NexNoteApp
+import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.domain.model.Note
 import io.github.r0x4nk.nexnote.domain.model.VaultState
 import io.github.r0x4nk.nexnote.domain.model.VaultAutoLockTimeout
@@ -51,13 +52,17 @@ class EditorVaultAttachmentPickerTest {
             assertTrue(app.vaultRepository.unlockWithPin(pin.toCharArray()))
             app.vaultNoteRepository.saveVaultNote(Note(content = "Private original", isInVault = true))
         }
-        val name = "vault-picker-${System.nanoTime()}.txt"
+        val prefix = "vault-picker-${System.nanoTime()}"
+        val names = if (lockOnStop && !cancel) listOf("$prefix-a.txt", "$prefix-b.txt") else listOf("$prefix.txt")
         val resolver = app.contentResolver
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-        })!!
-        resolver.openOutputStream(uri)!!.use { it.write("Selected document".toByteArray()) }
+        val uris = names.map { name ->
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            })!!.also { uri ->
+                resolver.openOutputStream(uri)!!.use { it.write(name.toByteArray()) }
+            }
+        }
         val lockCalls = java.util.concurrent.atomic.AtomicInteger()
         lateinit var editor: EditorViewModel
         rule.setContent {
@@ -76,16 +81,34 @@ class EditorVaultAttachmentPickerTest {
             rule.waitUntil(10_000) { !editor.uiState.value.isLoading }
             rule.runOnIdle { editor.onContentChange("Saved before opening picker") }
             rule.onNodeWithText("Choose test attachment").performClick()
-            rule.onNodeWithText("Document or other file").performClick()
+            rule.onNodeWithText(app.getString(R.string.attachment_document)).performClick()
             // A warm DocumentsUI can return before ON_STOP if clicked immediately.
             // Exercise an actual background interval, as when a person browses files.
             rule.waitUntil(10_000) {
                 rule.activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED
             }
-            // DocumentsUI is outside the Compose tree. Select the actual MediaStore file.
-            clickSystemNode(waitForDisappearance = false) { it.contentDescription?.toString() == "Show roots" }
-            clickSystemNode(waitForDisappearance = false) { it.text?.toString() == "Downloads" }
-            clickSystemNode { it.text?.toString() == name }
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val downloads: (AccessibilityNodeInfo) -> Boolean = {
+                it.contentDescription?.toString() == "Files in Downloads" || it.text?.toString() == "Files in Downloads"
+            }
+            if (findSystemNode(automation.rootInActiveWindow, downloads) == null) {
+                clickSystemNode { it.contentDescription?.toString() == "Show roots" }
+                clickSystemNode { it.text?.toString() == "Downloads" }
+                // Recent and Downloads can both list the new files. Wait for navigation to
+                // finish so replacing Recent's list cannot discard an in-progress selection.
+                rule.waitUntil(10_000) { findSystemNode(automation.rootInActiveWindow, downloads) != null }
+            }
+            if (names.size == 1) {
+                // DocumentsUI opens the focused document directly when Enter is pressed.
+                clickSystemNode(openWithEnter = true) { it.text?.toString() == names.single() }
+            } else {
+                clickSystemNode(longPress = true) { it.text?.toString() == names.first() }
+                clickSystemNode { it.text?.toString() == names.last() }
+                clickSystemNode {
+                    it.viewIdResourceName?.endsWith(":id/action_menu_select") == true ||
+                        it.contentDescription?.toString() == "Select"
+                }
+            }
             try {
                 rule.waitUntil(10_000) { editor.pendingAttachment.hasResult.value }
             } catch (error: Throwable) {
@@ -115,66 +138,87 @@ class EditorVaultAttachmentPickerTest {
             assertTrue(editor.uiState.value.imagePaths.isEmpty())
             rule.onNodeWithText("PIN").performTextInput(pin)
             rule.onNodeWithText("Unlock", useUnmergedTree = true).performClick()
-            rule.waitUntil(15_000) { editor.uiState.value.imagePaths.size == 1 && !editor.uiState.value.isDirty }
+            rule.waitUntil(15_000) { editor.uiState.value.imagePaths.size == names.size && !editor.uiState.value.isDirty }
             assertTrue(editor.uiState.value.content.contains("Saved before opening picker"))
-            assertTrue(editor.uiState.value.content.contains(name))
+            names.forEach { assertTrue(editor.uiState.value.content.contains(it)) }
             val saved = runBlocking { app.vaultNoteRepository.getVaultNoteById(id) }!!
-            assertEquals(1, saved.imagePaths.size)
-            assertArrayEquals("Selected document".toByteArray(),
-                runBlocking { app.vaultNoteRepository.decryptVaultImageBytes(saved.imagePaths.single()) })
-            assertFalse(java.io.File(app.filesDir, saved.imagePaths.single()).readText()
-                .contains("Selected document"))
+            assertEquals(names.size, saved.imagePaths.size)
+            val payloads = saved.imagePaths.map { path ->
+                val bytes = runBlocking { app.vaultNoteRepository.decryptVaultImageBytes(path) }!!
+                assertFalse(java.io.File(app.filesDir, path).readText().contains(prefix))
+                bytes.decodeToString()
+            }
+            assertEquals(names.toSet(), payloads.toSet())
             assertFalse(editor.pendingAttachment.hasResult.value)
         } finally {
-            resolver.delete(uri, null, null)
+            uris.forEach { resolver.delete(it, null, null) }
             app.vaultRepository.lock()
         }
     }
 
-    private fun clickSystemNode(waitForDisappearance: Boolean = true, matches: (AccessibilityNodeInfo) -> Boolean) {
+    private fun findSystemNode(
+        node: AccessibilityNodeInfo?,
+        matches: (AccessibilityNodeInfo) -> Boolean
+    ): AccessibilityNodeInfo? {
+        if (node == null) return null
+        if (node.isVisibleToUser && matches(node)) return node
+        for (i in 0 until node.childCount) findSystemNode(node.getChild(i), matches)?.let { return it }
+        return null
+    }
+
+    private fun clickSystemNode(
+        longPress: Boolean = false,
+        openWithEnter: Boolean = false,
+        matches: (AccessibilityNodeInfo) -> Boolean
+    ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-            if (node == null) return null
-            if (matches(node)) return node
-            for (i in 0 until node.childCount) find(node.getChild(i))?.let { return it }
-            return null
-        }
         automation.waitForIdle(500, 5_000)
         val deadline = System.currentTimeMillis() + 15_000
         while (System.currentTimeMillis() < deadline) {
-            val node = find(automation.rootInActiveWindow)
+            val node = findSystemNode(automation.rootInActiveWindow, matches)
             if (node != null && node.isVisibleToUser && node.isEnabled) {
-                val bounds = android.graphics.Rect()
-                node.getBoundsInScreen(bounds)
-                if (waitForDisappearance) {
-                    var focusNode: AccessibilityNodeInfo? = node
-                    while (focusNode != null && !focusNode.isFocusable) focusNode = focusNode.parent
-                    if (focusNode?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true) {
+                if (openWithEnter) {
+                    var focus: AccessibilityNodeInfo? = node
+                    while (focus != null && !focus.isFocusable) focus = focus.parent
+                    if (focus?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true) {
                         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
                         automation.waitForIdle(500, 5_000)
-                        if (find(automation.rootInActiveWindow) == null) return
+                        if (findSystemNode(automation.rootInActiveWindow, matches) == null) return
                     }
                 }
+                val action = if (longPress) AccessibilityNodeInfo.ACTION_LONG_CLICK
+                    else AccessibilityNodeInfo.ACTION_CLICK
+                var target: AccessibilityNodeInfo? = node
+                while (target != null) {
+                    if (target.actionList.any { it.id == action } && target.performAction(action)) {
+                        automation.waitForIdle(500, 5_000)
+                        return
+                    }
+                    target = target.parent
+                }
+                val bounds = android.graphics.Rect()
+                node.getBoundsInScreen(bounds)
                 val time = android.os.SystemClock.uptimeMillis()
                 val down = android.view.MotionEvent.obtain(time, time, android.view.MotionEvent.ACTION_DOWN,
                     bounds.exactCenterX(), bounds.exactCenterY(), 0)
-                val up = android.view.MotionEvent.obtain(time, time + 50, android.view.MotionEvent.ACTION_UP,
+                val duration = if (longPress) android.view.ViewConfiguration.getLongPressTimeout() + 200L else 60L
+                val up = android.view.MotionEvent.obtain(time, time + duration, android.view.MotionEvent.ACTION_UP,
                     bounds.exactCenterX(), bounds.exactCenterY(), 0)
                 try {
                     down.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
                     up.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
                     check(automation.injectInputEvent(down, true))
-                    Thread.sleep(60)
+                    Thread.sleep(duration)
                     check(automation.injectInputEvent(up, true))
                 } finally {
                     down.recycle()
                     up.recycle()
                 }
                 automation.waitForIdle(500, 5_000)
-                if (!waitForDisappearance || find(automation.rootInActiveWindow) == null) return
+                return
             }
             Thread.sleep(100)
         }
-        error("Selected test document not visible in Android DocumentsUI")
+        error("Picker control was not available in Android DocumentsUI")
     }
 }

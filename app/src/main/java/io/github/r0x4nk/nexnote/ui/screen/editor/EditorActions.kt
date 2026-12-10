@@ -1,11 +1,5 @@
 package io.github.r0x4nk.nexnote.ui.screen.editor
 
-import android.content.Context
-import android.net.Uri
-import kotlinx.coroutines.launch
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -198,55 +192,4 @@ private fun String.withoutSpuriousLeadingNewline(
     } else {
         this
     }
-}
-
-@Composable
-internal fun rememberLaunchImagePickerAtCursor(
-    context: Context,
-    state: EditorScreenState,
-    viewModel: EditorViewModel
-): () -> Unit {
-    val pickerScope = androidx.compose.runtime.rememberCoroutineScope()
-    val imageLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        handlePickedImage(uri, context, state, viewModel)
-    }
-
-    return remember(state.contentFieldValueState, imageLauncher, state.pendingAttachmentInsertionOffsetState) {
-        {
-            val current = state.currentContentTextFieldValue()
-            state.pendingAttachmentInsertionOffsetState.value =
-                current.selection.end.coerceIn(0, current.text.length)
-            pickerScope.launch {
-                if (viewModel.pendingAttachment.prepare()) {
-                    try {
-                        imageLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        viewModel.pendingAttachment.cancel()
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun handlePickedImage(
-    uri: Uri?,
-    context: Context,
-    state: EditorScreenState,
-    viewModel: EditorViewModel
-) {
-    val insertionOffset = state.pendingAttachmentInsertionOffsetState.value
-        ?: state.currentContentTextFieldValue().selection.end
-    state.pendingAttachmentInsertionOffsetState.value = null
-    uri?.let {
-        val resolver = context.applicationContext.contentResolver
-        viewModel.pendingAttachment.accept { viewModel.onImagePicked(
-            openImageInputStream = { resolver.openInputStream(it) },
-            insertionOffset = insertionOffset
-        ) }
-    } ?: viewModel.pendingAttachment.cancel()
 }

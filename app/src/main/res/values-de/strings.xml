@@ -60,8 +60,8 @@
         <item quantity="other">+%1$d weitere</item>
     </plurals>
     <string name="attachment_add">Anhang hinzufügen</string>
-    <string name="attachment_photo">Foto oder Bild</string>
-    <string name="attachment_document">Dokument oder andere Datei</string>
+    <string name="attachment_photo">Fotos oder Bilder</string>
+    <string name="attachment_document">Dokumente oder andere Dateien</string>
     <string name="attachment_formats">PDF, Dokumente, Audio und mehr</string>
     <string name="attachment_open">Anhang öffnen</string>
     <string name="attachment_open_failed">Keine App kann diese Datei öffnen oder der Anhang ist nicht verfügbar.</string>

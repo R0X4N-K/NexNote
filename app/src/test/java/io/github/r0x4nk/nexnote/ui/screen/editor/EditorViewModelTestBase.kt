@@ -359,6 +359,7 @@ class FakeEditorNoteDao : NoteDao {
     private var nextId = 1L
     var insertedCount = 0
     var updatedCount = 0
+    var failOnUpdate = false
     var failOnInsert = false
     var insertFailure: Throwable? = null
 
@@ -446,6 +447,7 @@ class FakeEditorNoteDao : NoteDao {
     }
 
     override suspend fun updateNote(note: NoteEntity) {
+        if (failOnUpdate) error("Update failed")
         updatedCount++
         notes[note.id] = note
     }

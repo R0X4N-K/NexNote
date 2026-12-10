@@ -11,6 +11,8 @@ import io.github.r0x4nk.nexnote.domain.usecase.SaveVaultNoteUseCase
 import io.github.r0x4nk.nexnote.util.NexNoteDebugLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -127,6 +129,33 @@ internal class EditorSaveDelegate(
             )
         }
             false
+        }
+    }
+
+    /** Publishes a Vault insertion only after its files and manifest have been saved together. */
+    suspend fun saveVaultInsertion(
+        noteId: Long,
+        insert: (EditorUiState) -> EditorUiState,
+        recordHistory: (EditorContentSnapshot, EditorContentSnapshot) -> Unit
+    ): Boolean = saveCoordinator.runSave {
+        saveMutex.withLock {
+            val before = uiState.value
+            if (before.noteId != noteId || before.isReadOnly || before.isVaultLocked) return@withLock false
+            val snapshot = insert(before)
+            val savedAt = System.currentTimeMillis()
+            saveVaultNote(buildNote(snapshot).copy(isInVault = true))
+
+            withContext(Dispatchers.Main.immediate) {
+                val current = uiState.value
+                if (current.noteId == noteId && !current.isVaultLocked) {
+                    val updated = insert(current)
+                    val dirty = EditorSaveChangePolicy.hasUnsavedNoteChanges(snapshot, updated)
+                    uiState.value = updated.copy(isDirty = dirty, lastModifiedDate = savedAt, errorMessage = null)
+                    recordHistory(current.toContentSnapshot(), updated.toContentSnapshot())
+                    if (dirty) scheduleAutosave()
+                }
+            }
+            true
         }
     }
 

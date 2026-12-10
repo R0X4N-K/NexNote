@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Select multiple photos or documents from the editor and insert them together at the cursor.
+
 ## [1.0.5] - 2026-09-18
 
 ### Fixed

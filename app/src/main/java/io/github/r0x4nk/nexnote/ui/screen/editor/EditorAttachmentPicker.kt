@@ -1,11 +1,13 @@
 package io.github.r0x4nk.nexnote.ui.screen.editor
 
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
-import android.net.Uri
-import android.webkit.MimeTypeMap
 import android.content.Context
+import android.net.Uri
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -22,15 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.ui.component.NexSheetDragHandle
 import io.github.r0x4nk.nexnote.ui.component.NexSheetHeader
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,19 +43,39 @@ internal fun rememberLaunchAttachmentPicker(
 ): () -> Unit {
     var showPicker by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val launchImage = rememberLaunchImagePickerAtCursor(context, state, viewModel)
-    val documentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val offset = state.pendingAttachmentInsertionOffsetState.value
-        state.pendingAttachmentInsertionOffsetState.value = null
-        if (uri != null) {
-            val resolver = context.applicationContext.contentResolver
-            viewModel.pendingAttachment.accept { viewModel.onAttachmentPicked(
-                fileName = { resolver.attachmentFileName(uri) },
-                openInputStream = { resolver.openInputStream(uri) },
-                insertionOffset = offset
-            ) }
-        } else {
+    val resolver = context.applicationContext.contentResolver
+    fun acceptSelection(uris: List<Uri>, insert: (Int?) -> Unit) {
+        if (uris.isEmpty()) {
             viewModel.pendingAttachment.cancel()
+        } else {
+            viewModel.pendingAttachment.accept(insert)
+        }
+    }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        acceptSelection(uris) { offset ->
+            viewModel.onImagesPicked(uris.map { uri -> { resolver.openInputStream(uri) } }, offset)
+        }
+    }
+    val documentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        acceptSelection(uris) { offset ->
+            val documents = uris.map { uri ->
+                PickedDocument({ resolver.attachmentFileName(uri) }, { resolver.openInputStream(uri) })
+            }
+            viewModel.onDocumentsPicked(documents, offset)
+        }
+    }
+
+    fun openPicker(launch: () -> Unit) {
+        showPicker = false
+        val offset = state.currentContentTextFieldValue().selection.end
+        scope.launch {
+            if (viewModel.pendingAttachment.prepare(offset)) {
+                try {
+                    launch()
+                } catch (_: ActivityNotFoundException) {
+                    viewModel.pendingAttachment.cancel()
+                }
+            }
         }
     }
     if (showPicker) {
@@ -70,24 +92,18 @@ internal fun rememberLaunchAttachmentPicker(
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.attachment_photo)) },
                     leadingContent = { Icon(Icons.Default.Image, null) },
-                    modifier = Modifier.clickable { showPicker = false; launchImage() }
+                    modifier = Modifier.clickable {
+                        openPicker {
+                            imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                    }
                 )
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.attachment_document)) },
                     supportingContent = { Text(stringResource(R.string.attachment_formats)) },
                     leadingContent = { Icon(Icons.Default.AttachFile, null) },
                     modifier = Modifier.clickable {
-                        showPicker = false
-                        state.pendingAttachmentInsertionOffsetState.value = state.currentContentTextFieldValue().selection.end
-                        scope.launch {
-                            if (viewModel.pendingAttachment.prepare()) {
-                                try {
-                                    documentLauncher.launch(arrayOf("*/*"))
-                                } catch (_: android.content.ActivityNotFoundException) {
-                                    viewModel.pendingAttachment.cancel()
-                                }
-                            }
-                        }
+                        openPicker { documentLauncher.launch(arrayOf("*/*")) }
                     }
                 )
             }

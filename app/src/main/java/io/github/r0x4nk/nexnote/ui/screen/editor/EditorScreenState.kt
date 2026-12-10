@@ -45,7 +45,6 @@ internal class EditorScreenState(
     val contentTextFieldState: TextFieldState,
     initialContentAnimationsEnabled: Boolean,
     val contentFieldValueState: MutableState<TextFieldValue>,
-    val pendingAttachmentInsertionOffsetState: MutableState<Int?>,
     val pendingContentScrollAnchorState: MutableState<ContentScrollAnchor?>
 ) {
     var showDatePicker by mutableStateOf(false)
@@ -153,7 +152,6 @@ internal fun rememberEditorScreenState(mode: EditorMode): EditorScreenState = ke
     val searchFocusRequester = remember { FocusRequester() }
     val contentTextFieldState = rememberTextFieldState()
     val contentFieldValueState = remember { mutableStateOf(TextFieldValue("")) }
-    val pendingAttachmentInsertionOffsetState = remember { mutableStateOf<Int?>(null) }
     val pendingContentScrollAnchorState = remember { mutableStateOf<ContentScrollAnchor?>(null) }
 
     remember {
@@ -167,7 +165,6 @@ internal fun rememberEditorScreenState(mode: EditorMode): EditorScreenState = ke
             contentTextFieldState = contentTextFieldState,
             initialContentAnimationsEnabled = mode.initialContentAnimationsEnabled,
             contentFieldValueState = contentFieldValueState,
-            pendingAttachmentInsertionOffsetState = pendingAttachmentInsertionOffsetState,
             pendingContentScrollAnchorState = pendingContentScrollAnchorState
         )
     }

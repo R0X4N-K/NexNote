@@ -30,10 +30,10 @@ class EditorPendingAttachmentTest {
 
     @Test fun `locked result waits for authentication then reloads original note and imports once`() = runTest {
         val request = request()
-        assertTrue(request.prepare())
+        assertTrue(request.prepare(insertionOffset = 7))
         assertEquals(1, saves)
         lock(request)
-        request.accept { imports++ }
+        request.accept { offset -> assertEquals(7, offset); imports++ }
         request.resume()
         assertEquals(0, imports)
         assertEquals(0, reloads)

@@ -48,6 +48,18 @@ class InternalNoteImageStorageTest {
     }
 
     @Test
+    fun `restart preserves linked photos and removes an interrupted selection`() = runTest {
+        val storage = InternalNoteImageStorage(tempFolder.root, { 123L }, rawCopyProcessor)
+        val paths = List(3) { storage.copyImageToInternal(42L) { "photo".byteInputStream() } }
+        val recovery = AttachmentImportJournal(tempFolder.root, "next-process")
+        recovery.recover { null }
+        assertTrue(paths.all { storage.getImageFile(it).isFile })
+        recovery.recover { setOf(paths.first()) }
+        assertEquals("photo", storage.getImageFile(paths.first()).readText())
+        assertTrue(paths.drop(1).none { storage.getImageFile(it).exists() })
+    }
+
+    @Test
     fun `copyImageToInternal avoids overwriting an image created in the same millisecond`() = runTest {
         val storage = InternalNoteImageStorage(
             filesDir = tempFolder.root,

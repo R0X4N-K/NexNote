@@ -59,6 +59,7 @@ class EditorVaultPickerIntegrationTest : EditorViewModelTestBase() {
         val deleted = mutableListOf<String>()
         val storage = object : NoteImageStorage by FakeEditorNoteImageStorage() {
             override suspend fun copyImageToInternal(noteId: Long, openInputStream: () -> InputStream?): String {
+                openInputStream()?.close()
                 started.complete(Unit)
                 gate.await()
                 if (cancel) throw CancellationException("Interrupted import")
@@ -77,7 +78,8 @@ class EditorVaultPickerIntegrationTest : EditorViewModelTestBase() {
             getVaultNoteById = GetVaultNoteByIdUseCase(vault), saveVaultNote = SaveVaultNoteUseCase(vault),
             observeVaultState = ObserveVaultStateUseCase(session))
         runCurrent()
-        vm.onImagePicked({ null })
+        var openedNext = false
+        vm.onImagesPicked(listOf({ null }, { openedNext = true; null }))
         started.await()
         session.lock()
         runCurrent()
@@ -86,6 +88,7 @@ class EditorVaultPickerIntegrationTest : EditorViewModelTestBase() {
         assertTrue(vm.uiState.value.isVaultLocked)
         assertEquals("", vm.uiState.value.content)
         assertTrue(vm.uiState.value.imagePaths.isEmpty())
+        assertFalse(openedNext)
         if (!cancel) assertEquals(listOf("images/pending.jpg"), deleted)
     }
 }

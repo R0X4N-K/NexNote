@@ -143,7 +143,6 @@ class EditorViewModel internal constructor(
     )
     private val imageActions = EditorImageActions(
         uiState = _uiState,
-        copyNoteImageToInternal = copyNoteImageToInternal,
         deleteNoteImage = deleteNoteImage,
         saveDelegate = saveDelegate,
         recordContentHistoryChange = ::recordImmediateContentHistoryChange,
@@ -151,7 +150,7 @@ class EditorViewModel internal constructor(
         strings = strings
     )
     private val attachmentActions = EditorAttachmentActions(
-        _uiState, copyNoteAttachment, deleteNoteImage, saveDelegate,
+        _uiState, copyNoteImageToInternal, copyNoteAttachment, deleteNoteImage, saveDelegate,
         ::recordImmediateContentHistoryChange, viewModelScope, strings
     )
     private val loadDelegate = EditorLoadDelegate(
@@ -535,22 +534,13 @@ class EditorViewModel internal constructor(
 
     // ── Images ────────────────────────────────────────────────────────────────
 
-    /**
-     * Handles an image selected via the Photo Picker.
-     *
-     * 1. If the note has no id yet, saves it eagerly to obtain one.
-     * 2. Copies the image to internal storage.
-     * 3. Inserts `![image](relativePath)` at [insertionOffset].
-     * 4. Updates [EditorUiState.imagePaths] and schedules autosave.
-     *
-     * Not available in template-editing mode (templates store no images).
-     */
-    fun onImagePicked(
-        openImageInputStream: () -> InputStream?,
-        insertionOffset: Int? = null
-    ) {
-        if (ignoreReadOnlyChange("onImagePicked")) return
-        imageActions.onImagePicked(openImageInputStream, insertionOffset)
+    /** Inserts the selected photos in picker order as one undoable edit. */
+    fun onImagesPicked(openImages: List<() -> InputStream?>, insertionOffset: Int? = null) {
+        attachmentActions.insertImages(openImages, insertionOffset)
+    }
+
+    fun onImagePicked(openImageInputStream: () -> InputStream?, insertionOffset: Int? = null) {
+        onImagesPicked(listOf(openImageInputStream), insertionOffset)
     }
 
     /**
@@ -563,8 +553,12 @@ class EditorViewModel internal constructor(
     }
 
     fun onAttachmentPicked(fileName: () -> String, openInputStream: () -> InputStream?, insertionOffset: Int?) {
-        if (ignoreReadOnlyChange("onAttachmentPicked")) return
-        attachmentActions.onPicked(fileName, openInputStream, insertionOffset)
+        onDocumentsPicked(listOf(PickedDocument(fileName, openInputStream)), insertionOffset)
+    }
+
+    /** Inserts the selected documents in picker order as one undoable edit. */
+    internal fun onDocumentsPicked(documents: List<PickedDocument>, insertionOffset: Int?) {
+        attachmentActions.insertDocuments(documents, insertionOffset)
     }
 
     fun getImageFile(relativePath: String): File {

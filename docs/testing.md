@@ -32,7 +32,9 @@ A focused run can select a test class:
 
 `ExternalIntentTaskReuseTest` uses a separate sender activity and provider to
 check URI permissions and reuse of the app task. `EditorVaultAttachmentPickerTest`
-uses Android's document picker to check locking, unlocking, and pending imports.
+uses Android's document picker to check multi-selection, locking, unlocking, and
+pending imports. `EditorPhotoSelectionTest` delivers a multi-URI photo result
+through the editor's activity result contract and checks both stored images.
 These fixtures belong to the test APK, not the release app.
 
 ## Useful regression suites

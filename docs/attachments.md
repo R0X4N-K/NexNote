@@ -2,9 +2,13 @@
 
 ## Adding a file to a note
 
-Use the editor's paperclip to choose a photo or a document. NexNote copies the
-file into its private storage, so the note does not depend on the original
-remaining available.
+Use the editor's paperclip to select one or more photos, or one or more files.
+Confirm the selection to insert them at the cursor in the order returned by
+Android. Each item occupies its own line. Undo and redo apply to the whole
+selection. If an item cannot be copied, the group can be selected again.
+
+NexNote copies the files into its private storage, so the note does not depend
+on the originals remaining available.
 
 Photos go through the image importer, which handles orientation and downsampling.
 Documents, audio, archives, and other files chosen as attachments are copied
@@ -79,11 +83,12 @@ remove them sooner. ZIP export is not a restorable backup of NexNote.
 The existing `imagePaths` manifest owns both images and documents; use
 `copyStoredNoteFile` when copying a stored file.
 
-Imports write a journal marker and a `.part` file, sync the completed data, and
-publish it by atomic rename. Recovery checks previous-session markers at startup
+Document imports write a journal marker and a `.part` file, sync the completed data, and
+publish it by atomic rename. Photo imports also record a marker before processing image data.
+Recovery checks previous-session markers at startup
 and after Vault unlock. It removes partial or unowned imports and preserves
 referenced files. Unreadable Vault manifests defer cleanup. This covers new
-document imports, not every historical orphan or interrupted PIN change.
+photo and document imports, not every historical orphan or interrupted PIN change.
 
 Document copies use streaming IO. Preview cards read metadata, not document
 contents. Vault encryption uses the [version 2 file format](vault-file-streaming.md).

@@ -61,8 +61,8 @@
         <item quantity="other">+%1$d more</item>
     </plurals>
     <string name="attachment_add">Add attachment</string>
-    <string name="attachment_photo">Photo or image</string>
-    <string name="attachment_document">Document or other file</string>
+    <string name="attachment_photo">Photos or images</string>
+    <string name="attachment_document">Documents or other files</string>
     <string name="attachment_formats">PDF, documents, audio and more</string>
     <string name="attachment_open">Open attachment</string>
     <string name="attachment_open_failed">No app can open this file, or the attachment is unavailable.</string>
