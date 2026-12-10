@@ -1,11 +1,13 @@
 package io.github.r0x4nk.nexnote.fileimport
 
+import io.github.r0x4nk.nexnote.domain.model.NOTE_TEXT_CHAR_LIMIT
+
 import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.di.StringProvider
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
-import java.nio.charset.StandardCharsets
+import java.nio.charset.Charset
 
 internal data class ImportedTextFile(
     val title: String,
@@ -18,19 +20,19 @@ internal sealed interface TextFileImportParseResult {
 }
 
 internal object TextFileImportParser {
-    const val MAX_CONTENT_CHARS = 500_000
+    const val MAX_CONTENT_CHARS = NOTE_TEXT_CHAR_LIMIT
     private const val UTF8_BOM_BYTE_COUNT = 3
     const val MAX_CONTENT_BYTES = MAX_CONTENT_CHARS * 4 + UTF8_BOM_BYTE_COUNT
 
     private const val MAX_TITLE_CHARS = 160
-    private const val UTF8_BOM = "\uFEFF"
+    private const val BOM = "\uFEFF"
 
     fun parse(
         displayName: String?,
         bytes: ByteArray,
         strings: StringProvider
     ): TextFileImportParseResult {
-        val content = decodeUtf8(bytes)?.removePrefix(UTF8_BOM)
+        val content = decodeText(bytes)
             ?: return TextFileImportParseResult.Rejected(
                 strings.get(R.string.import_error_unsupported_encoding)
             )
@@ -67,18 +69,27 @@ internal object TextFileImportParser {
             .take(MAX_TITLE_CHARS)
     }
 
-    private fun decodeUtf8(bytes: ByteArray): String? {
+    private fun decodeText(bytes: ByteArray): String? {
+        val charset: Charset = when {
+            bytes.startsWithBom(0xff, 0xfe) -> Charsets.UTF_16LE
+            bytes.startsWithBom(0xfe, 0xff) -> Charsets.UTF_16BE
+            else -> Charsets.UTF_8
+        }
         return try {
-            StandardCharsets.UTF_8
+            charset
                 .newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes))
                 .toString()
+                .removePrefix(BOM)
         } catch (_: CharacterCodingException) {
             null
         }
     }
+
+    private fun ByteArray.startsWithBom(first: Int, second: Int): Boolean =
+        size >= 2 && this[0] == first.toByte() && this[1] == second.toByte()
 
     private fun String.hasOnlyTextControlCharacters(): Boolean =
         all { char ->

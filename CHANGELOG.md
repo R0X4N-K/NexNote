@@ -8,7 +8,14 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 
 ### Added
 
+- Open local Markdown, text, PDF, and NexNote ZIP exports from the Home menu.
+- Restore individual notes and their attached files from new multi-note exports.
 - Select multiple photos or documents from the editor and insert them together at the cursor.
+
+### Fixed
+
+- Make long text exports reimportable and stream Markdown bundles one note at a time.
+- Verify and prepare archive attachments before saving notes, with cancellation and restart cleanup.
 
 ## [1.0.5] - 2026-09-18
 

@@ -70,7 +70,8 @@
     <string name="attachment_open_failed">Aucune application ne peut ouvrir ce fichier ou la pièce jointe est indisponible.</string>
     <string name="attachment_vault_hint">Retirer du coffre-fort pour ouvrir</string>
     <string name="attachment_unavailable">Fichier indisponible</string>
-    <string name="attachment_export_hint">Les notes avec pièces jointes sont partagées dans un ZIP contenant la note et les fichiers originaux.</string>
+    <string name="attachment_export_hint">Les notes avec des médias sont partagées dans un ZIP contenant les fichiers originaux.</string>
+    <string name="export_multiple_notes_hint">Plusieurs notes sont partagées dans un ZIP pour pouvoir les importer séparément.</string>
     <string name="attachment_print_hint">L’impression inclut les noms des pièces jointes. Les documents joints ne sont pas imprimés.</string>
     <string name="markdown_image_alt_fallback">Image</string>
     <string name="markdown_image_description">Image dans la note</string>
@@ -141,6 +142,7 @@
         <item quantity="many">%1$d notes sélectionnées</item>
         <item quantity="other">%1$d notes sélectionnées</item>
     </plurals>
+    <string name="export_packing_media">Ajout des pièces jointes à l’archive…</string>
     <string name="export_preparing">Préparation de l\'export.</string>
     <string name="export_error_load">Impossible de charger les notes. Réessayez.</string>
     <string name="export_error_failed">L\'export a échoué. Réessayez.</string>
@@ -585,6 +587,16 @@
     <string name="editor_scroll_progress">Progression du défilement de l\'éditeur</string>
     <string name="templates_delete_selected_description">Supprimer les modèles sélectionnés</string>
     <string name="imported_note_title">Note importée</string>
+    <string name="home_open_file">Ouvrir un fichier depuis…</string>
+    <string name="import_verifying">Vérification et préparation des pièces jointes…</string>
+    <string name="import_saving">Enregistrement des notes…</string>
+    <string name="import_error_not_enough_space">Espace insuffisant pour importer ce fichier.</string>
+    <string name="import_in_progress">Importation du fichier…</string>
+    <string name="import_error_invalid_archive">Archive NexNote non valide ou non prise en charge</string>
+    <plurals name="import_notes_success">
+        <item quantity="one">%d note importée</item>
+        <item quantity="other">%d notes importées</item>
+    </plurals>
     <string name="import_error_file_unavailable">Fichier indisponible</string>
     <string name="import_error_unsupported_type">Type de fichier non pris en charge</string>
     <string name="import_error_file_too_large">Fichier trop volumineux</string>

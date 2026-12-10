@@ -2,13 +2,10 @@ package io.github.r0x4nk.nexnote.ui.screen.export
 
 import io.github.r0x4nk.nexnote.domain.model.Note
 import io.github.r0x4nk.nexnote.domain.model.NoteAttachment
+import io.github.r0x4nk.nexnote.util.PortableMediaLinks
 
 /** Keeps readable labels while removing media destinations from a text-only export. */
 internal object ExportMediaPolicy {
-    private val tokens = Regex(
-        """(?ms)(^```[^\n]*\n.*?^```[^\n]*$|^~~~[^\n]*\n.*?^~~~[^\n]*$|`+[^`\n]*`+)|(!?)\[((?:\\.|[^\]\\])*)]\(([^)\s]+)\)"""
-    )
-
     /**
      * Applies the user's "include media" choice to the notes before writing them.
      *
@@ -31,14 +28,14 @@ internal object ExportMediaPolicy {
             )
         }
 
-    private fun withoutMedia(content: String, keepImages: Boolean): String = tokens.replace(content) { match ->
-        when {
-            match.groups[1] != null -> match.value // Code samples are literal text.
-            match.groupValues[2] == "!" -> if (keepImages) match.value else match.groupValues[3]
-            NoteAttachment.isAttachmentPath(match.groupValues[4]) -> match.groupValues[3]
-            else -> match.value
+    private fun withoutMedia(content: String, keepImages: Boolean): String =
+        PortableMediaLinks.replace(content) { link ->
+            when {
+                link.isImage -> link.label.takeUnless { keepImages }
+                NoteAttachment.isAttachmentPath(link.destination) -> link.label
+                else -> null
+            }
         }
-    }
 }
 
 /** Whether a format renders media inside the document instead of shipping a ZIP. */

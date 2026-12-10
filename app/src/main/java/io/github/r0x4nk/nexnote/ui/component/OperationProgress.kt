@@ -8,6 +8,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +32,8 @@ import io.github.r0x4nk.nexnote.R
 @Composable
 internal fun OperationLoadingState(
     modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.generic_loading)
+    label: String = stringResource(R.string.generic_loading),
+    onCancel: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -42,15 +44,19 @@ internal fun OperationLoadingState(
             CircularProgressIndicator(modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        if (onCancel != null) {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        }
     }
 }
 
 /** Prevents duplicate actions and navigation while an atomic operation finishes. */
 @Composable
-internal fun OperationProgressDialog(label: String?) {
-    var visible by remember(label) { mutableStateOf(false) }
-    LaunchedEffect(label) {
-        if (label != null) {
+internal fun OperationProgressDialog(label: String?, onCancel: (() -> Unit)? = null) {
+    val isBusy = label != null
+    var visible by remember(isBusy) { mutableStateOf(false) }
+    LaunchedEffect(isBusy) {
+        if (isBusy) {
             delay(350)
             visible = true
         }
@@ -67,7 +73,7 @@ internal fun OperationProgressDialog(label: String?) {
             tonalElevation = 1.dp,
             shadowElevation = 0.dp
         ) {
-            OperationLoadingState(modifier = Modifier.fillMaxWidth(), label = label)
+            OperationLoadingState(modifier = Modifier.fillMaxWidth(), label = label, onCancel = onCancel)
         }
     }
 }

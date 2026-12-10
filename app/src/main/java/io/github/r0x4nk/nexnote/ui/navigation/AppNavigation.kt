@@ -104,7 +104,8 @@ fun AppNavigation(
     vaultState: VaultState = VaultState.NOT_CONFIGURED,
     externalFileOpenRequest: ExternalFileOpenRequest? = null,
     onExternalFileOpenConsumed: (Long) -> Unit = {},
-    onVaultAutoLockRequested: () -> Unit = {}
+    onVaultAutoLockRequested: () -> Unit = {},
+    onOpenFile: (() -> Unit)? = null
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -153,7 +154,8 @@ fun AppNavigation(
     ) { innerPadding ->
         AppNavigationContent(
             navController = navController,
-            innerPadding = innerPadding
+            innerPadding = innerPadding,
+            onOpenFile = onOpenFile
         )
     }
 }
@@ -328,7 +330,8 @@ private fun Window.setSecurePreviewProtection(enabled: Boolean) {
 @Composable
 private fun AppNavigationContent(
     navController: NavHostController,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    onOpenFile: (() -> Unit)?
 ) {
     // RadialMenuOverlay lives inside the Scaffold content lambda so
     // fabBottomOffset is based on the already measured innerPadding.
@@ -337,7 +340,8 @@ private fun AppNavigationContent(
     ) {
         AppNavHost(
             navController = navController,
-            floatingBottomPadding = innerPadding.calculateBottomPadding()
+            floatingBottomPadding = innerPadding.calculateBottomPadding(),
+            onOpenFile = onOpenFile
         )
     }
 }

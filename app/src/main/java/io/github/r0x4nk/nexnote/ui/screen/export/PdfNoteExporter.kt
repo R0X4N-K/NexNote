@@ -38,26 +38,28 @@ import io.github.r0x4nk.nexnote.util.MarkdownBlock
 import io.github.r0x4nk.nexnote.util.MarkdownColors
 import io.github.r0x4nk.nexnote.util.MarkdownParser
 import java.io.File
-import java.io.FileOutputStream
+import java.io.OutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal object PdfNoteExporter {
     fun write(
-        file: File,
+        output: OutputStream,
         notes: List<Note>,
         imageFileProvider: (String) -> File,
-        resources: android.content.res.Resources
+        resources: android.content.res.Resources,
+        checkCancellation: () -> Unit
     ) {
-        PdfNoteDocumentWriter(file, notes, imageFileProvider, resources).write()
+        PdfNoteDocumentWriter(output, notes, imageFileProvider, resources, checkCancellation).write()
     }
 }
 
 private class PdfNoteDocumentWriter(
-    private val file: File,
+    private val output: OutputStream,
     private val notes: List<Note>,
     private val imageFileProvider: (String) -> File,
-    private val resources: android.content.res.Resources
+    private val resources: android.content.res.Resources,
+    private val checkCancellation: () -> Unit
 ) {
     private val contentWidth = (PAGE_WIDTH - 2 * MARGIN_X).toInt()
     private val maxY = PAGE_HEIGHT - MARGIN_Y
@@ -120,9 +122,13 @@ private class PdfNoteDocumentWriter(
 
     fun write() {
         try {
-            notes.forEachIndexed { index, note -> drawNote(index, note) }
+            notes.forEachIndexed { index, note ->
+                checkCancellation()
+                drawNote(index, note)
+            }
+            checkCancellation()
             pdf.finishPage(page)
-            FileOutputStream(file).use { pdf.writeTo(it) }
+            pdf.writeTo(output)
         } finally {
             pdf.close()
         }
@@ -138,7 +144,10 @@ private class PdfNoteDocumentWriter(
         drawLayout(makeLayout(DateUtils.formatDateTime(note.creationDate), metaPaint))
         addVerticalSpace(10f)
 
-        note.toPdfBlocks().forEach(::drawBlock)
+        note.toPdfBlocks().forEach { block ->
+            checkCancellation()
+            drawBlock(block)
+        }
     }
 
     private fun Note.toPdfBlocks(): List<MarkdownBlock> {

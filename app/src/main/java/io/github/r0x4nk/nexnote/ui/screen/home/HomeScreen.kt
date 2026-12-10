@@ -66,7 +66,8 @@ fun HomeScreen(
     onMoveNoteToVault: (noteId: Long) -> Unit,
     onExportNote: ((Long) -> Unit)? = null,
     floatingBottomPadding: Dp = 0.dp,
-    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+    onOpenFile: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val operationProgress by viewModel.operationProgress.collectAsStateWithLifecycle()
@@ -186,6 +187,7 @@ fun HomeScreen(
                     onSortToggle = viewModel::toggleSortOrder,
                     onViewModeToggle = viewModel::toggleViewMode,
                     onOpenTrash = onOpenTrash,
+                    onOpenFile = onOpenFile,
                     onOpenStatistics = onOpenStatistics,
                     onOpenVault = onOpenVault,
                     onStartSelection = {

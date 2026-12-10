@@ -31,6 +31,15 @@ class InternalNoteImageStorage(
     override suspend fun copyImageToInternal(
         noteId: Long,
         openInputStream: () -> InputStream?
+    ): String = storeImage(noteId) { destination ->
+        processImage(openInputStream, destination)
+    }
+
+    internal fun stagePortableImport(): PortableImportStorage = PortableImportStorage(filesDir)
+
+    private suspend fun storeImage(
+        noteId: Long,
+        writeImage: (File) -> Unit
     ): String = withContext(Dispatchers.IO) {
         ImageFileManager.ensureImageDir(filesDir)
         val relativePath = reserveImagePath(noteId)
@@ -39,7 +48,7 @@ class InternalNoteImageStorage(
         var marker: File? = null
         try {
             marker = AttachmentImportJournal(filesDir).begin(relativePath)
-            processImage(openInputStream, destination)
+            writeImage(destination)
             if (destination.length() == 0L) {
                 throw IOException("Copied image is empty")
             }

@@ -67,7 +67,8 @@
     <string name="attachment_open_failed">Keine App kann diese Datei öffnen oder der Anhang ist nicht verfügbar.</string>
     <string name="attachment_vault_hint">Zum Öffnen aus dem Tresor entfernen</string>
     <string name="attachment_unavailable">Datei nicht verfügbar</string>
-    <string name="attachment_export_hint">Notizen mit Dateianhängen werden als ZIP mit der Notiz und den Originaldateien geteilt.</string>
+    <string name="attachment_export_hint">Notizen mit Medien werden als ZIP mit den Originaldateien geteilt.</string>
+    <string name="export_multiple_notes_hint">Mehrere Notizen werden als ZIP geteilt, damit sie einzeln importiert werden können.</string>
     <string name="attachment_print_hint">Beim Drucken werden die Namen der Anhänge angezeigt. Angehängte Dokumente werden nicht gedruckt.</string>
     <string name="markdown_image_alt_fallback">Bild</string>
     <string name="markdown_image_description">Bild in Notiz</string>
@@ -136,6 +137,7 @@
         <item quantity="one">%1$d Notiz ausgewählt</item>
         <item quantity="other">%1$d Notizen ausgewählt</item>
     </plurals>
+    <string name="export_packing_media">Anhänge werden gepackt…</string>
     <string name="export_preparing">Export wird vorbereitet.</string>
     <string name="export_error_load">Notizen konnten nicht geladen werden. Versuche es erneut.</string>
     <string name="export_error_failed">Export fehlgeschlagen. Versuche es erneut.</string>
@@ -572,6 +574,16 @@
     <string name="editor_scroll_progress">Editor-Scrollfortschritt</string>
     <string name="templates_delete_selected_description">Ausgewählte Vorlagen löschen</string>
     <string name="imported_note_title">Importierte Notiz</string>
+    <string name="home_open_file">Datei öffnen aus…</string>
+    <string name="import_verifying">Anhänge werden geprüft und vorbereitet…</string>
+    <string name="import_saving">Notizen werden gespeichert…</string>
+    <string name="import_error_not_enough_space">Nicht genug Speicherplatz zum Importieren der Datei.</string>
+    <string name="import_in_progress">Datei wird importiert…</string>
+    <string name="import_error_invalid_archive">Ungültiges oder nicht unterstütztes NexNote-Archiv</string>
+    <plurals name="import_notes_success">
+        <item quantity="one">%d Notiz importiert</item>
+        <item quantity="other">%d Notizen importiert</item>
+    </plurals>
     <string name="import_error_file_unavailable">Datei nicht verfügbar</string>
     <string name="import_error_unsupported_type">Nicht unterstützter Dateityp</string>
     <string name="import_error_file_too_large">Datei ist zu groß</string>

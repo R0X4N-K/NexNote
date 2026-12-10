@@ -1,5 +1,7 @@
 package io.github.r0x4nk.nexnote.domain.model
 
+internal const val NOTE_TEXT_CHAR_LIMIT = 500_000
+
 /**
  * Domain model for a note, decoupled from the Room entity.
  * [imagePaths] is the legacy persisted asset manifest: images AND opaque attachments.

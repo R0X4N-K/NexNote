@@ -48,7 +48,10 @@ internal fun ExportScreenLayout(
     actions: ExportActions
 ) {
     OperationProgressDialog(
-        stringResource(R.string.export_preparing).takeIf { uiState.isExporting }
+        label = if (uiState.isExporting) {
+            stringResource(if (uiState.isPackingMedia) R.string.export_packing_media else R.string.export_preparing)
+        } else null,
+        onCancel = actions.onCancelExport
     )
     Scaffold(
         containerColor = Color.Transparent,
@@ -145,14 +148,20 @@ private fun ExportScreenContent(
                     )
                 }
             )
-            if (uiState.includeMedia) Text(
-                text = stringResource(
-                    if (uiState.format == ExportFormat.PRINT) R.string.attachment_print_hint
-                    else R.string.attachment_export_hint
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            val outputHint = when {
+                uiState.format == ExportFormat.PRINT && uiState.includeMedia -> R.string.attachment_print_hint
+                uiState.format == ExportFormat.PRINT -> null
+                uiState.notes.size > 1 -> R.string.export_multiple_notes_hint
+                uiState.includeMedia -> R.string.attachment_export_hint
+                else -> null
+            }
+            outputHint?.let { hint ->
+                Text(
+                    text = stringResource(hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Spacer(Modifier.height(4.dp))
         ExportButton(

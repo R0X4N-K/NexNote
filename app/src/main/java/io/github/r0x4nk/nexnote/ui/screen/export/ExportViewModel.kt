@@ -45,6 +45,7 @@ data class ExportUiState(
     val notes: List<Note> = emptyList(),
     val isLoading: Boolean = true,
     val isExporting: Boolean = false,
+    val isPackingMedia: Boolean = false,
     val includeMedia: Boolean = true,
     val error: String? = null
 )
@@ -113,12 +114,16 @@ class ExportViewModel(
         return _uiState.compareAndSet(state, state.copy(isExporting = true, error = null))
     }
 
+    fun onPackingMedia() {
+        _uiState.update { it.copy(isPackingMedia = true) }
+    }
+
     fun onExportComplete() {
-        _uiState.update { it.copy(isExporting = false) }
+        _uiState.update { it.copy(isExporting = false, isPackingMedia = false) }
     }
 
     fun onExportError(message: String) {
-        _uiState.update { it.copy(isExporting = false, error = message) }
+        _uiState.update { it.copy(isExporting = false, isPackingMedia = false, error = message) }
     }
 
     fun clearError() {

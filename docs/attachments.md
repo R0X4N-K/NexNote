@@ -30,12 +30,30 @@ deleting a note also deletes its owned files. Duplicates have independent copies
 
 ## Opening text files and receiving shares
 
-Opening a supported text file with NexNote creates a new note containing its
-text. It does not attach the original file or restore an exported database.
-Supported types include plain text, Markdown, CSV/TSV, JSON, XML, YAML, and TOML.
-Files must be valid UTF-8; a UTF-8 BOM is accepted. The importer limits input
-to 2,000,003 bytes and 500,000 UTF-16 code units, and rejects binary control
-characters other than tabs and line breaks. The filename supplies the title.
+Choose **Open file from…** in Home's overflow menu to open Android's file picker.
+Opening a supported text file with NexNote creates a new ordinary note with the
+filename as its title. Text formats include Markdown, TXT, CSV/TSV, JSON, XML,
+YAML, TOML, and other files that decode as text. UTF-8 and BOM-marked UTF-16 are
+supported. The importer limits plain text to 2,000,003 bytes and 500,000 UTF-16
+code units and rejects binary control characters other than tabs and line breaks.
+Relative file references in an individual Markdown document are kept as written.
+A standalone PDF is copied as an attachment in a new note.
+
+Legacy NexNote exports import as one note per export document. Markdown in a
+legacy ZIP regains its bundled images and document links. In legacy TXT and PDF
+ZIPs, original files are attached to the imported note. PDF documents are also
+retained as attachments. Files omitted by the original export cannot be restored.
+
+ZIPs with a NexNote manifest restore individual notes with their original titles,
+source text, creation dates, formatting mode, pin and color, and available media.
+Imports create new ordinary notes and file copies, including when you deliberately
+import a file again. The entire ZIP import is rolled back on failure. Archive
+entries and their checksums are verified in a private staging directory before
+the database write starts. Completed media move into note-owned paths during
+the commit. An import can be cancelled while reading or preparing files.
+NexNote reports unavailable files, insufficient space, and invalid archives
+separately. After a restart, it clears interrupted staging and removes any
+published files that the database does not own.
 
 Android's Share action accepts plain text or one image, optionally with text.
 The shared subject supplies the title. Each deliberate share creates a new
@@ -57,24 +75,23 @@ You can export selected notes as TXT, Markdown, or PDF, or print them.
 
 | Content and option | Shared output |
 | --- | --- |
-| At least one referenced document attachment, media included | ZIP with the note export and referenced files |
-| No document attachments, media included | Direct TXT, Markdown, or PDF file |
-| Media excluded, TXT or Markdown | Direct file with media references replaced by labels |
-| Media excluded, PDF | Direct PDF with images still embedded and document links reduced to labels |
+| Multiple notes | ZIP with the selected document format and individual note data |
+| Single note with referenced media, media included | ZIP with the document, note data, and referenced files |
+| Single note with no included media | Direct TXT, Markdown, or PDF file |
+| Single TXT or Markdown export whose generated document exceeds the import limit | ZIP containing the selected document and the restorable note |
 
-In a ZIP, Markdown links are rewritten to archive paths. Referenced images are
-included too; files retained only for undo are left out. A missing or encrypted
-referenced file makes the bundle fail.
+In a ZIP, Markdown links are rewritten to archive paths. Referenced photos and
+documents are included when **Include media** is on. Files retained only for undo
+are left out. A missing or encrypted referenced file makes the bundle fail.
 
-For an image-only note, TXT and Markdown export do not package the image files.
-PDF and printing keep embedded images even when **Include media** is off.
-Document attachments are represented by labels or cards, never merged into the
-PDF or printed as documents. Excluding media preserves ordinary web links and
-code and does not change the stored note.
+With **Include media** off, TXT and Markdown show labels in place of media links.
+PDF and printing keep embedded images and show document attachments as labels.
+A printable document and the restorable note data serve different purposes:
+the PDF can still display images when the separately restorable files are omitted.
 
 Exports and files opened in another app use snapshots in the app cache. Files
 older than 24 hours are cleaned up on a later launch or export; Android may
-remove them sooner. ZIP export is not a restorable backup of NexNote.
+remove them sooner. Portable ZIPs restore exported ordinary notes. They exclude app settings, templates, trash, and Vault contents.
 
 ## Implementation notes
 
@@ -90,9 +107,11 @@ and after Vault unlock. It removes partial or unowned imports and preserves
 referenced files. Unreadable Vault manifests defer cleanup. This covers new
 photo and document imports, not every historical orphan or interrupted PIN change.
 
-Document copies use streaming IO. Preview cards read metadata, not document
-contents. Vault encryption uses the [version 2 file format](vault-file-streaming.md).
-Note text, image decoding, and export formatting can still allocate whole buffers.
+Document copies use streaming IO. TXT and Markdown exports render one note at a
+time, including inside ZIPs. ZIP import needs space for the archive snapshot and
+for the unpacked files that will belong to the notes. Preview cards read metadata.
+Vault encryption uses the [version 2 file format](vault-file-streaming.md).
+Note selection, rendering an individual note, and decoding images still use memory.
 
 `ExternalImportViewModel` queues incoming imports and survives activity
 recreation. `MainActivity` uses `singleTask` and `documentLaunchMode="never"`

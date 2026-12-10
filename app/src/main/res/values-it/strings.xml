@@ -70,7 +70,8 @@
     <string name="attachment_open_failed">Nessuna app può aprire questo file oppure allegato non disponibile.</string>
     <string name="attachment_vault_hint">Rimuovi dalla cassaforte per aprire</string>
     <string name="attachment_unavailable">File non disponibile</string>
-    <string name="attachment_export_hint">Le note con file allegati vengono condivise come ZIP contenente la nota e i file originali.</string>
+    <string name="attachment_export_hint">Le note con foto o allegati vengono condivise in uno ZIP con i file originali.</string>
+    <string name="export_multiple_notes_hint">Più note vengono condivise in uno ZIP per poterle importare separatamente.</string>
     <string name="attachment_print_hint">La stampa include i nomi degli allegati. I documenti allegati non vengono stampati.</string>
     <string name="markdown_image_alt_fallback">Immagine</string>
     <string name="markdown_image_description">Immagine nella nota</string>
@@ -141,6 +142,7 @@
         <item quantity="many">%1$d note selezionate</item>
         <item quantity="other">%1$d note selezionate</item>
     </plurals>
+    <string name="export_packing_media">Preparazione degli allegati nello ZIP…</string>
     <string name="export_preparing">Preparazione esportazione.</string>
     <string name="export_error_load">Impossibile caricare le note. Riprova.</string>
     <string name="export_error_failed">Esportazione non riuscita. Riprova.</string>
@@ -585,6 +587,16 @@
     <string name="editor_scroll_progress">Avanzamento scorrimento editor</string>
     <string name="templates_delete_selected_description">Elimina i modelli selezionati</string>
     <string name="imported_note_title">Nota importata</string>
+    <string name="home_open_file">Apri file da…</string>
+    <string name="import_verifying">Verifica e preparazione degli allegati…</string>
+    <string name="import_saving">Salvataggio delle note…</string>
+    <string name="import_error_not_enough_space">Spazio insufficiente per importare il file.</string>
+    <string name="import_in_progress">Importazione file…</string>
+    <string name="import_error_invalid_archive">Archivio NexNote non valido o non supportato</string>
+    <plurals name="import_notes_success">
+        <item quantity="one">%d nota importata</item>
+        <item quantity="other">%d note importate</item>
+    </plurals>
     <string name="import_error_file_unavailable">File non disponibile</string>
     <string name="import_error_unsupported_type">Tipo di file non supportato</string>
     <string name="import_error_file_too_large">File troppo grande</string>

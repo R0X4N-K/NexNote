@@ -2,11 +2,13 @@ package io.github.r0x4nk.nexnote
 
 import android.app.Application
 import io.github.r0x4nk.nexnote.data.local.AttachmentImportRecovery
+import io.github.r0x4nk.nexnote.data.local.PortableImportStorage
 import io.github.r0x4nk.nexnote.data.db.NexNoteDatabase
 import io.github.r0x4nk.nexnote.data.local.InternalNoteImageStorage
 import io.github.r0x4nk.nexnote.data.preferences.UserPreferencesRepository
 import io.github.r0x4nk.nexnote.data.security.AndroidVaultCredentialRepository
 import io.github.r0x4nk.nexnote.data.repository.NoteRepositoryImpl
+import io.github.r0x4nk.nexnote.data.repository.NoteImportRepository
 import io.github.r0x4nk.nexnote.data.repository.PendingImageCleanup
 import io.github.r0x4nk.nexnote.util.runCatchingPreservingCancellation
 import io.github.r0x4nk.nexnote.util.NexNoteDebugLog
@@ -25,6 +27,7 @@ import io.github.r0x4nk.nexnote.domain.repository.TemplateRepository
 import io.github.r0x4nk.nexnote.domain.repository.VaultAndroidCredentialRepository
 import io.github.r0x4nk.nexnote.domain.repository.VaultNoteRepository
 import io.github.r0x4nk.nexnote.domain.repository.VaultRepository
+import io.github.r0x4nk.nexnote.fileimport.PortableFileImporter
 import io.github.r0x4nk.nexnote.ui.screen.editor.EditorSaveCoordinator
 import io.github.r0x4nk.nexnote.ui.screen.export.ExportCache
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +74,10 @@ internal class NexNoteApp : Application(), AppDependencies {
             homeNoteDao = database.homeNoteDao(),
             pendingImageDeletionDao = database.pendingImageDeletionDao()
         )
+    }
+
+    val noteImportRepository by lazy {
+        NoteImportRepository(database, noteRepository, tagRepository, internalFileStorage)
     }
 
     private val statisticsRepository: NoteStatisticsRepositoryImpl by lazy {
@@ -165,6 +172,8 @@ internal class NexNoteApp : Application(), AppDependencies {
         }
         appScope.launch(Dispatchers.IO) {
             ExportCache(cacheDir).cleanupExpired()
+            PortableFileImporter.cleanupInterruptedSnapshots(cacheDir)
+            PortableImportStorage.recoverInterrupted(filesDir)
         }
         appScope.launch(Dispatchers.IO) {
             val cleanup = PendingImageCleanup(database.pendingImageDeletionDao(), noteImageStorage)

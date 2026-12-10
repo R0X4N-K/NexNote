@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -12,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,7 +27,9 @@ import io.github.r0x4nk.nexnote.domain.model.ThemeMode
 import io.github.r0x4nk.nexnote.domain.model.VaultAutoLockTimeout
 import io.github.r0x4nk.nexnote.domain.model.VaultState
 import io.github.r0x4nk.nexnote.fileimport.ExternalImportViewModel
+import io.github.r0x4nk.nexnote.fileimport.ImportPhase
 import io.github.r0x4nk.nexnote.ui.component.LocalMarkdownTableLayoutMode
+import io.github.r0x4nk.nexnote.ui.component.OperationProgressDialog
 import io.github.r0x4nk.nexnote.ui.navigation.AppNavigation
 import io.github.r0x4nk.nexnote.ui.theme.NexNoteTheme
 import io.github.r0x4nk.nexnote.ui.theme.fontFamily
@@ -33,6 +37,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val externalImports: ExternalImportViewModel by viewModels()
+
+    private val openNoteDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(externalImports::openDocument)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +73,8 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(VaultState.NOT_CONFIGURED)
             val pendingExternalFileOpen by externalImports.openRequest.collectAsStateWithLifecycle()
 
+            val importPhase by externalImports.importPhase.collectAsStateWithLifecycle()
+
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT     -> false
                 ThemeMode.DARK      -> true
@@ -92,12 +102,23 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalMarkdownTableLayoutMode provides tableLayoutMode
                 ) {
+                    val importLabel = when (importPhase) {
+                        ImportPhase.Opening -> stringResource(R.string.import_in_progress)
+                        ImportPhase.Verifying -> stringResource(R.string.import_verifying)
+                        ImportPhase.Saving -> stringResource(R.string.import_saving)
+                        null -> null
+                    }
+                    OperationProgressDialog(
+                        label = importLabel,
+                        onCancel = (externalImports::cancelImport).takeUnless { importPhase == ImportPhase.Saving }
+                    )
                     AppNavigation(
                         protectVaultRecentPreviews = protectVaultRecentPreviews,
                         lockVaultOnBackground = lockVaultOnBackground,
                         vaultAutoLockTimeout = vaultAutoLockTimeout,
                         vaultState = vaultState,
                         externalFileOpenRequest = pendingExternalFileOpen,
+                        onOpenFile = { openNoteDocument.launch(arrayOf("*/*")) },
                         onExternalFileOpenConsumed = externalImports::consumeOpenRequest,
                         onVaultAutoLockRequested = { vault.lockVault() }
                     )
@@ -107,7 +128,7 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                externalImports.errorMessages.collect { message ->
+                externalImports.messages.collect { message ->
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }

@@ -34,6 +34,23 @@ class TextFileImportParserTest {
     }
 
     @Test
+    fun `parse accepts UTF-16 in either byte order with a BOM`() {
+        val content = "  Caffè 🌱\r\n"
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            val result = TextFileImportParser.parse("note.txt", ("\uFEFF" + content).toByteArray(charset), TestStringProvider)
+            assertEquals(content, (result as TextFileImportParseResult.Parsed).file.content)
+        }
+    }
+
+    @Test
+    fun `parse rejects dangling UTF-16 bytes`() {
+        val result = TextFileImportParser.parse(
+            "note.txt", byteArrayOf(0xff.toByte(), 0xfe.toByte(), 0x41), TestStringProvider
+        )
+        assertRejected(result, "Unsupported file encoding")
+    }
+
+    @Test
     fun `title falls back when display name is blank`() {
         assertEquals("Imported note", TextFileImportParser.titleFromDisplayName("   ", TestStringProvider))
     }

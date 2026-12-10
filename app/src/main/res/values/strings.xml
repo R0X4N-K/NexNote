@@ -68,7 +68,8 @@
     <string name="attachment_open_failed">No app can open this file, or the attachment is unavailable.</string>
     <string name="attachment_vault_hint">Remove from Vault to open</string>
     <string name="attachment_unavailable">File unavailable</string>
-    <string name="attachment_export_hint">Notes with file attachments are shared as a ZIP containing the note and original files.</string>
+    <string name="attachment_export_hint">Notes with media are shared as a ZIP with the original files.</string>
+    <string name="export_multiple_notes_hint">Multiple notes are shared as a ZIP so they can be imported separately.</string>
     <string name="attachment_print_hint">Printing includes attachment names. Attached documents are not printed.</string>
     <string name="markdown_image_alt_fallback">Image</string>
     <string name="markdown_image_description">Image in note</string>
@@ -137,6 +138,7 @@
         <item quantity="one">%1$d note selected</item>
         <item quantity="other">%1$d notes selected</item>
     </plurals>
+    <string name="export_packing_media">Packing attachments…</string>
     <string name="export_preparing">Preparing export.</string>
     <string name="export_error_load">Could not load notes. Try again.</string>
     <string name="export_error_failed">Export failed. Please try again.</string>
@@ -574,6 +576,16 @@
     <string name="editor_scroll_progress">Editor scroll progress</string>
     <string name="templates_delete_selected_description">Delete selected templates</string>
     <string name="imported_note_title">Imported note</string>
+    <string name="home_open_file">Open file from…</string>
+    <string name="import_verifying">Verifying and preparing attachments…</string>
+    <string name="import_saving">Saving notes…</string>
+    <string name="import_error_not_enough_space">Not enough space to import this file.</string>
+    <string name="import_in_progress">Importing file…</string>
+    <string name="import_error_invalid_archive">Invalid or unsupported NexNote archive</string>
+    <plurals name="import_notes_success">
+        <item quantity="one">%d note imported</item>
+        <item quantity="other">%d notes imported</item>
+    </plurals>
     <string name="import_error_file_unavailable">File is not available</string>
     <string name="import_error_unsupported_type">Unsupported file type</string>
     <string name="import_error_file_too_large">File is too large</string>

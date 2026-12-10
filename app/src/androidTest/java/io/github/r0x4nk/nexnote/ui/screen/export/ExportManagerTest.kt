@@ -7,7 +7,12 @@ import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.r0x4nk.nexnote.domain.model.Note
+import io.github.r0x4nk.nexnote.domain.model.NoteAttachment
+import io.github.r0x4nk.nexnote.util.AttachmentMarkdown
 import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -36,6 +41,28 @@ class ExportManagerTest {
             cacheRoot.delete()
         }
     }
+    @Test
+    fun cancellingBeforeWritingMediaClearsThePartialZip() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(context.cacheDir, "exports/cancel-export-${System.nanoTime()}").apply { mkdirs() }
+        val cache = ExportCache(root)
+        val asset = NoteAttachment("images/attachments/note_7_abcd.bin", "Payload.bin")
+        val source = File(root, "source.bin").apply { writeBytes(byteArrayOf(3, 0, 5)) }
+        val manager = ExportManager(context, { source }, cache)
+        val note = Note(title = "Export", content = AttachmentMarkdown.format(asset), imagePaths = listOf(asset.path))
+        try {
+            val export = launch {
+                manager.buildShareIntent(listOf(note), ExportFormat.MD, onWritingFiles = { cancel() })
+            }
+            export.join()
+            assertTrue(export.isCancelled)
+            assertTrue(cache.directory.listFiles().isNullOrEmpty())
+            assertEquals("application/zip", manager.buildShareIntent(listOf(note), ExportFormat.MD).type)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun shareIntentsUseUniqueUrisClipDataAndReadGrant() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
@@ -71,7 +72,8 @@ internal fun HomeTopAppBar(
     onOpenTrash: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenVault: () -> Unit,
-    onStartSelection: () -> Unit
+    onStartSelection: () -> Unit,
+    onOpenFile: (() -> Unit)? = null
 ) {
     TopAppBar(
         title = {
@@ -93,7 +95,8 @@ internal fun HomeTopAppBar(
                 onOpenTrash = onOpenTrash,
                 onOpenStatistics = onOpenStatistics,
                 onOpenVault = onOpenVault,
-                onStartSelection = onStartSelection
+                onStartSelection = onStartSelection,
+                onOpenFile = onOpenFile
             )
         },
         colors = nexTopAppBarColors(),
@@ -204,7 +207,8 @@ private fun HomeTopAppBarActions(
     onOpenTrash: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenVault: () -> Unit,
-    onStartSelection: () -> Unit
+    onStartSelection: () -> Unit,
+    onOpenFile: (() -> Unit)?
 ) {
     if (uiState.isSearchActive) {
         NoteSearchSortMenu(
@@ -232,7 +236,8 @@ private fun HomeTopAppBarActions(
             onOpenTrash = onOpenTrash,
             onOpenStatistics = onOpenStatistics,
             onOpenVault = onOpenVault,
-            onStartSelection = onStartSelection
+            onStartSelection = onStartSelection,
+            onOpenFile = onOpenFile
         )
     }
 }
@@ -247,7 +252,8 @@ private fun HomeBrowsingActions(
     onOpenTrash: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenVault: () -> Unit,
-    onStartSelection: () -> Unit
+    onStartSelection: () -> Unit,
+    onOpenFile: (() -> Unit)?
 ) {
     NexIconButton(
         imageVector = Icons.Default.Search,
@@ -270,7 +276,8 @@ private fun HomeBrowsingActions(
         onOpenVault = onOpenVault,
         onOpenTrash = onOpenTrash,
         onOpenStatistics = onOpenStatistics,
-        onStartSelection = onStartSelection
+        onStartSelection = onStartSelection,
+        onOpenFile = onOpenFile
     )
 }
 
@@ -283,12 +290,23 @@ private fun HomeOverflowMenu(
     onOpenVault: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenStatistics: () -> Unit,
-    onStartSelection: () -> Unit
+    onStartSelection: () -> Unit,
+    onOpenFile: (() -> Unit)?
 ) {
     NoteListOverflowMenu(
         viewMode = uiState.viewMode,
         onToggleViewMode = onViewModeToggle
     ) { dismiss ->
+        if (onOpenFile != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_open_file)) },
+                leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                onClick = {
+                    dismiss()
+                    onOpenFile()
+                }
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.statistics_title)) },
             leadingIcon = {

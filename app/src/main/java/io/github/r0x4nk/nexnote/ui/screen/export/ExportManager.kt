@@ -14,10 +14,12 @@ import android.print.PrintManager
 import androidx.core.content.FileProvider
 import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.domain.model.Note
+import io.github.r0x4nk.nexnote.domain.model.NOTE_TEXT_CHAR_LIMIT
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,31 +42,53 @@ internal class ExportManager(
      * The intent is not launched internally because the UI needs an Activity context
      * to call startActivity.
      */
-    suspend fun buildShareIntent(notes: List<Note>, format: ExportFormat, includeMedia: Boolean = true): Intent =
-        withContext(Dispatchers.IO) {
-            val exportNotes = ExportMediaPolicy.apply(notes, includeMedia, format)
-            val document = createExportFile(exportNotes, format)
-            val bundled = includeMedia && AttachmentBundleExporter.needsBundle(notes)
-            val file = if (bundled) {
-                val bundle = prepareFile(buildFileName(notes, format).substringBeforeLast('.') + ".zip")
-                try {
-                    AttachmentBundleExporter.write(bundle, document, buildFileName(notes, format), notes,
-                        imageFileProvider, coroutineContext::ensureActive)
-                    bundle
-                } finally { document.delete() }
-            } else document
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-            Intent(Intent.ACTION_SEND).apply {
-                type = if (bundled) "application/zip" else format.mimeType
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(context.contentResolver, file.name, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    suspend fun buildShareIntent(
+        notes: List<Note>,
+        format: ExportFormat,
+        includeMedia: Boolean = true,
+        onWritingFiles: () -> Unit = {}
+    ): Intent {
+        var generated: File? = null
+        try {
+            return withContext(Dispatchers.IO) {
+                require(notes.none { it.isInVault }) { "Vault notes cannot be exported" }
+                val checkCancellation = coroutineContext::ensureActive
+                val exportNotes = ExportMediaPolicy.apply(notes, includeMedia, format)
+                val documentName = buildFileName(notes, format)
+                val singleText = exportNotes.singleOrNull()?.takeUnless { format.embedsImages }?.let {
+                    ExportNoteFormatter.format(it, markdown = format == ExportFormat.MD)
+                }
+                val bundled = notes.size > 1 || (includeMedia && AttachmentBundleExporter.needsBundle(notes)) ||
+                    (singleText?.length ?: 0) > NOTE_TEXT_CHAR_LIMIT
+                val file = prepareFile(if (bundled) documentName.substringBeforeLast('.') + ".zip" else documentName)
+                generated = file
+                if (bundled) {
+                    val sourceNotes = if (format.embedsImages) {
+                        ExportMediaPolicy.apply(notes, includeMedia, ExportFormat.MD)
+                    } else exportNotes
+                    AttachmentBundleExporter.write(file, documentName, sourceNotes, imageFileProvider, checkCancellation, onWritingFiles) {
+                        output, rewrite -> writeDocument(output, exportNotes, format, checkCancellation, rewrite)
+                    }
+                } else {
+                    file.outputStream().buffered().use { output ->
+                        if (singleText == null) writeDocument(output, exportNotes, format, checkCancellation)
+                        else output.bufferedWriter().apply { write(singleText); flush() }
+                    }
+                }
+                checkCancellation()
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                Intent(Intent.ACTION_SEND).apply {
+                    type = if (bundled) "application/zip" else format.mimeType
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newUri(context.contentResolver, file.name, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             }
+        } catch (error: Throwable) {
+            generated?.delete()
+            throw error
         }
+    }
 
     /**
      * Generates the PDF on IO and initiates native printing via [PrintManager].
@@ -72,7 +96,19 @@ internal class ExportManager(
      */
     suspend fun print(notes: List<Note>, includeMedia: Boolean = true) {
         val file = withContext(Dispatchers.IO) {
-            createExportFile(ExportMediaPolicy.apply(notes, includeMedia, ExportFormat.PDF), ExportFormat.PDF)
+            require(notes.none { it.isInVault }) { "Vault notes cannot be exported" }
+            val checkCancellation = coroutineContext::ensureActive
+            val destination = prepareFile(buildFileName(notes, ExportFormat.PDF))
+            try {
+                destination.outputStream().use { output ->
+                    writeDocument(output, ExportMediaPolicy.apply(notes, includeMedia, ExportFormat.PDF),
+                        ExportFormat.PDF, checkCancellation)
+                }
+                destination
+            } catch (error: Throwable) {
+                destination.delete()
+                throw error
+            }
         }
         val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
         try {
@@ -89,21 +125,21 @@ internal class ExportManager(
 
     // ── Format routing ────────────────────────────────────────────────────────
 
-    private fun createExportFile(notes: List<Note>, format: ExportFormat): File {
-        require(notes.none { it.isInVault }) { "Vault notes cannot be exported" }
-        val file = prepareFile(buildFileName(notes, format))
-        try {
-            when (format) {
-                ExportFormat.TXT -> writeTxt(file, notes)
-                ExportFormat.MD -> writeMd(file, notes)
-                ExportFormat.PDF,
-                ExportFormat.PRINT -> writePdf(file, notes)
-            }
-        } catch (error: Exception) {
-            file.delete()
-            throw error
+    private fun writeDocument(
+        output: OutputStream,
+        notes: List<Note>,
+        format: ExportFormat,
+        checkCancellation: () -> Unit,
+        rewrite: (Int, String) -> String = { _, content -> content }
+    ) {
+        if (format.embedsImages) {
+            PdfNoteExporter.write(output, notes, imageFileProvider, context.resources, checkCancellation)
+        } else {
+            // The archive owns the stream and needs it open for the manifest and media.
+            val writer = output.bufferedWriter()
+            ExportNoteFormatter.write(notes, writer, format == ExportFormat.MD, checkCancellation, rewrite)
+            writer.flush()
         }
-        return file
     }
 
     // ── File naming ───────────────────────────────────────────────────────────
@@ -124,29 +160,11 @@ internal class ExportManager(
 
     /** Strips characters that are invalid in file names and truncates to 100 characters. */
     private fun sanitize(name: String): String =
-        name.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().take(100)
+        name.filterNot { it.isISOControl() }.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().take(100)
             .ifBlank { context.getString(R.string.export_default_file_name) }
 
     private fun prepareFile(name: String): File {
         return exportCache.prepareFile(name)
-    }
-
-    // ── TXT writer ────────────────────────────────────────────────────────────
-
-    private fun writeTxt(file: File, notes: List<Note>) {
-        file.writeText(ExportNoteFormatter.toPlainText(notes), Charsets.UTF_8)
-    }
-
-    // ── Markdown writer ───────────────────────────────────────────────────────
-
-    private fun writeMd(file: File, notes: List<Note>) {
-        file.writeText(ExportNoteFormatter.toMarkdown(notes), Charsets.UTF_8)
-    }
-
-    // ── PDF writer (line-by-line pagination) ─────────────────────────────────
-
-    private fun writePdf(file: File, notes: List<Note>) {
-        PdfNoteExporter.write(file, notes, imageFileProvider, context.resources)
     }
 
     // ── PrintDocumentAdapter ──────────────────────────────────────────────────

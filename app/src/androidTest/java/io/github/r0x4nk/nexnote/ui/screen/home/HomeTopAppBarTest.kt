@@ -89,6 +89,7 @@ class HomeTopAppBarTest {
     @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun browsingActionsExposeBrandSortAndOverflowDestinations() {
+        var openedFile = false
         var openedVault = false
         var openedTrash = false
         var openedStatistics = false
@@ -117,7 +118,8 @@ class HomeTopAppBarTest {
                         onOpenTrash = { openedTrash = true },
                         onOpenStatistics = { openedStatistics = true },
                         onOpenVault = { openedVault = true },
-                        onStartSelection = {}
+                        onStartSelection = {},
+                        onOpenFile = { openedFile = true }
                     )
                 }
             }
@@ -147,6 +149,10 @@ class HomeTopAppBarTest {
             .assertIsDisplayed()
             .performClick()
 
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Open file from…").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Open file from…").assertDoesNotExist()
+        assertTrue(openedFile)
         assertTrue(openedVault)
         assertTrue(openedTrash)
         assertTrue(openedStatistics)

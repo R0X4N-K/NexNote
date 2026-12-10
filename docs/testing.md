@@ -79,6 +79,25 @@ command line instead of the Bash line continuation.
 The large-file case checks streaming beyond the test process's heap size;
 it does not measure the memory or frame rate of the whole Android app.
 
+## Import and export load
+
+`PortableArchiveLoadTest` restores 1,000 mixed notes and tests a large opaque
+attachment by comparing SHA-256 digests. Its default attachment size is 32 MiB.
+Use a disposable emulator with room for the original, exported archive, archive
+snapshot and restored copy for the 1 GiB run:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=io.github.r0x4nk.nexnote.fileimport.PortableArchiveLoadTest \
+  -Pandroid.testInstrumentationRunnerArguments.nexNoteLoadMiB=1024
+```
+
+Look for `NexNoteArchiveLoad` in the device logs attached to the test results.
+Compare elapsed time, sampled process PSS, extra disk use and main-thread
+heartbeat gaps on the same emulator. The heartbeat detects scheduling stalls
+during the operation. Screen rendering and actual device performance vary with
+the emulator profile and the selected files.
+
 ## Reviewing results
 
 Gradle writes reports beneath `app/build/reports/` and machine-readable results

@@ -63,8 +63,9 @@ the device or Vault PIN can make data unrecoverable.
 
 Vault notes cannot be exported, printed, or opened in an external viewer while
 in the Vault. To export one, first move it out of the Vault. Exported files are
-then unencrypted and must be protected at their destination. ZIP export is not
-a restorable backup of the app database.
+then unencrypted and must be protected at their destination. Portable ZIP import
+restores exported ordinary notes and included media. The Vault, app settings,
+templates, and trash are outside the export.
 
 Share/export files use unique names in the app cache. Failed exports are removed
 immediately, print files after printing finishes, and share files older than

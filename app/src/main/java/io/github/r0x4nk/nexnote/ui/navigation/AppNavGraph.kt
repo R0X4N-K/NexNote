@@ -27,7 +27,8 @@ import io.github.r0x4nk.nexnote.ui.screen.vault.VaultScreen
 @Composable
 internal fun AppNavHost(
     navController: NavHostController,
-    floatingBottomPadding: Dp = 0.dp
+    floatingBottomPadding: Dp = 0.dp,
+    onOpenFile: (() -> Unit)? = null
 ) {
     NavHost(
         navController      = navController,
@@ -38,16 +39,17 @@ internal fun AppNavHost(
         popEnterTransition = { tabEnterTransition() },
         popExitTransition  = { tabExitTransition() }
     ) {
-        bottomNavDestinations(navController, floatingBottomPadding)
+        bottomNavDestinations(navController, floatingBottomPadding, onOpenFile)
         backStackDestinations(navController, floatingBottomPadding)
     }
 }
 
 private fun NavGraphBuilder.bottomNavDestinations(
     navController: NavHostController,
-    floatingBottomPadding: Dp
+    floatingBottomPadding: Dp,
+    onOpenFile: (() -> Unit)?
 ) {
-    homeDestination(navController, floatingBottomPadding)
+    homeDestination(navController, floatingBottomPadding, onOpenFile)
     agendaDestination(navController, floatingBottomPadding)
     tagsDestination(navController, floatingBottomPadding)
     templatesDestination(navController, floatingBottomPadding)
@@ -67,10 +69,12 @@ private fun NavGraphBuilder.backStackDestinations(
 
 private fun NavGraphBuilder.homeDestination(
     navController: NavHostController,
-    floatingBottomPadding: Dp
+    floatingBottomPadding: Dp,
+    onOpenFile: (() -> Unit)?
 ) {
     composable(Screen.Home.route) {
         HomeScreen(
+            onOpenFile = onOpenFile,
             onExportNote = { id -> navController.navigate(Screen.Export.route(noteId = id)) },
             onNoteClick = { noteId ->
                 navController.navigate(Screen.Editor.existingNoteRoute(noteId))

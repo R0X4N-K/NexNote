@@ -44,7 +44,7 @@ class AttachmentExportTest {
                         entries[entry.name] = zip.readBytes()
                     }
                 }
-                assertEquals(2, entries.size)
+                assertEquals(4, entries.size)
                 assertArrayEquals(source.readBytes(), entries.getValue("attachments/1_Report.pdf"))
             }
         } finally { source.delete() }

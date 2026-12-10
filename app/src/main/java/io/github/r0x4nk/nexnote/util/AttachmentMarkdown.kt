@@ -4,15 +4,14 @@ import io.github.r0x4nk.nexnote.domain.model.NoteAttachment
 
 /** Standard Markdown links remain usable after extracting an exported bundle. */
 object AttachmentMarkdown {
-    private val link = Regex("""^\s*\[((?:\\.|[^\]\\])*)]\(([^)\s]+)\)\s*$""")
     private val escaped = Regex("""\\([\\\[\]#*_`~|])""")
     private val labelPunctuation = Regex("""[\\\[\]#*_`~|]""")
 
     fun parse(line: String): NoteAttachment? {
-        val match = link.matchEntire(line) ?: return null
-        val path = match.groupValues[2]
-        if (!NoteAttachment.isAttachmentPath(path)) return null
-        return NoteAttachment(path, escaped.replace(match.groupValues[1]) { it.groupValues[1] })
+        val link = PortableMediaLinks.standaloneLink(line.trim()) ?: return null
+        if (!NoteAttachment.isAttachmentPath(link.destination)) return null
+        if (link.destinationStart + link.destination.length != link.end - 1) return null
+        return NoteAttachment(link.destination, escaped.replace(link.label) { it.groupValues[1] })
     }
 
     fun format(attachment: NoteAttachment): String {
