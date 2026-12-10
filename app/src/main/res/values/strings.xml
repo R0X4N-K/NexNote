@@ -24,6 +24,10 @@
     <string name="task_mark_completed">Mark completed</string>
     <string name="task_mark_not_completed">Mark not completed</string>
     <string name="task_unnamed">Checklist item</string>
+    <string name="list_item_unnamed">List item</string>
+    <string name="list_item_reorder">Reorder %1$s</string>
+    <string name="list_item_move_up">Move up</string>
+    <string name="list_item_move_down">Move down</string>
     <string name="note_background_color">Note background color</string>
     <string name="note_pinned">Pinned note</string>
     <string name="edit_creation_date">Edit creation date</string>
@@ -66,6 +70,7 @@
     <string name="attachment_formats">PDF, documents, audio and more</string>
     <string name="attachment_open">Open attachment</string>
     <string name="attachment_open_failed">No app can open this file, or the attachment is unavailable.</string>
+    <string name="markdown_no_email_app">No email app is available.</string>
     <string name="attachment_vault_hint">Remove from Vault to open</string>
     <string name="attachment_unavailable">File unavailable</string>
     <string name="attachment_export_hint">Notes with media are shared as a ZIP with the original files.</string>

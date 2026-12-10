@@ -23,6 +23,10 @@
     <string name="task_mark_completed">Segna come completata</string>
     <string name="task_mark_not_completed">Segna come non completata</string>
     <string name="task_unnamed">Voce della checklist</string>
+    <string name="list_item_unnamed">Voce della lista</string>
+    <string name="list_item_reorder">Riordina %1$s</string>
+    <string name="list_item_move_up">Sposta in alto</string>
+    <string name="list_item_move_down">Sposta in basso</string>
     <string name="note_background_color">Colore di sfondo della nota</string>
     <string name="note_pinned">Nota fissata</string>
     <string name="edit_creation_date">Modifica data di creazione</string>
@@ -68,6 +72,7 @@
     <string name="attachment_formats">PDF, documenti, audio e altro</string>
     <string name="attachment_open">Apri allegato</string>
     <string name="attachment_open_failed">Nessuna app può aprire questo file oppure allegato non disponibile.</string>
+    <string name="markdown_no_email_app">Nessuna app di posta disponibile.</string>
     <string name="attachment_vault_hint">Rimuovi dalla cassaforte per aprire</string>
     <string name="attachment_unavailable">File non disponibile</string>
     <string name="attachment_export_hint">Le note con foto o allegati vengono condivise in uno ZIP con i file originali.</string>

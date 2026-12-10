@@ -31,6 +31,7 @@ import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.domain.model.Note
 import io.github.r0x4nk.nexnote.ui.common.copyAsMarkdown
 import io.github.r0x4nk.nexnote.ui.common.copyAsPlainText
+import io.github.r0x4nk.nexnote.ui.component.MarkdownSourceRange
 import io.github.r0x4nk.nexnote.ui.component.OperationProgressDialog
 import io.github.r0x4nk.nexnote.ui.component.buildMarkdownBlockSourceRanges
 import io.github.r0x4nk.nexnote.ui.component.copyTextToClipboard
@@ -38,6 +39,7 @@ import io.github.r0x4nk.nexnote.ui.component.rememberNoteShareCallbacks
 import io.github.r0x4nk.nexnote.ui.navigation.Screen
 import io.github.r0x4nk.nexnote.ui.theme.NoteContentTheme
 import io.github.r0x4nk.nexnote.ui.theme.rememberNoteColors
+import io.github.r0x4nk.nexnote.util.ReorderableMarkdownList
 import io.github.r0x4nk.nexnote.util.NexNoteDebugLog
 import kotlinx.coroutines.launch
 
@@ -298,9 +300,14 @@ fun EditorScreen(
 
     val shouldMaintainPreviewSourceRanges =
         uiState.showPreview || state.pendingContentScrollAnchor != null
-    val currentSourceRanges = remember(uiState.content, shouldMaintainPreviewSourceRanges) {
+    val canReorderList = shouldMaintainPreviewSourceRanges && uiState.canReorderList
+    val reorderableList = remember(uiState.content, canReorderList) {
+        if (canReorderList) ReorderableMarkdownList.parse(uiState.content) else null
+    }
+    val currentSourceRanges = remember(uiState.content, shouldMaintainPreviewSourceRanges, reorderableList) {
         if (shouldMaintainPreviewSourceRanges) {
-            buildMarkdownBlockSourceRanges(uiState.content)
+            reorderableList?.items?.map { MarkdownSourceRange(start = it.start, end = it.end) }
+                ?: buildMarkdownBlockSourceRanges(uiState.content)
         } else {
             emptyList()
         }
@@ -404,7 +411,8 @@ fun EditorScreen(
             imageFileProvider = imageFileProvider,
             vaultImageByteProvider = vaultImageByteProvider,
             noteLinkTargets = noteLinkTargets,
-            state = state
+            state = state,
+            reorderableList = reorderableList
         ),
         actions = EditorScreenActions(
             onBack = handleBack,
@@ -439,6 +447,7 @@ fun EditorScreen(
             onNoteLinkAutocompleteSelected = replaceNoteLinkAutocomplete,
             onPreviewNoteLinkClick = openNoteFromPreviewLink,
             onPreviewTaskListItemClick = viewModel::togglePreviewTaskListItem,
+            onPreviewListItemMove = viewModel::movePreviewListItem,
             onCheckAllTasks = {
                 commitActiveEditContent()
                 viewModel.setAllTaskListItems(checked = true)

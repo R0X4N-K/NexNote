@@ -1,5 +1,9 @@
 package io.github.r0x4nk.nexnote.ui.component
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -23,7 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -33,6 +39,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.util.MARKDOWN_TASK_LIST_ANNOTATION_TAG
 import io.github.r0x4nk.nexnote.util.NoteLinkMarkdown
 
@@ -53,9 +60,9 @@ internal fun MarkdownTextBlock(
     activeHighlightRange: IntRange?,
     highlightColor: Color,
     onNoteLinkClick: (Long) -> Unit,
-    onTaskListItemClick: ((lineIndex: Int) -> Unit)?
+    onTaskListItemClick: ((lineIndex: Int) -> Unit)?,
+    textModifier: Modifier = Modifier
 ) {
-    val uriHandler = LocalUriHandler.current
     val displayText = rememberHighlightedPreviewText(
         annotatedText,
         markdown,
@@ -68,10 +75,11 @@ internal fun MarkdownTextBlock(
     MarkdownTaskText(
         text = displayText,
         style = markdownTextStyle(style),
-        openUri = uriHandler::openUri,
+        openUri = rememberMarkdownUriOpener(),
         onNoteLinkClick = onNoteLinkClick,
         onTaskListItemClick = onTaskListItemClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        textModifier = textModifier
     )
 }
 
@@ -93,7 +101,6 @@ internal fun MarkdownBlockquote(
     onNoteLinkClick: (Long) -> Unit,
     onTaskListItemClick: ((lineIndex: Int) -> Unit)?
 ) {
-    val uriHandler = LocalUriHandler.current
     val barColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
     val displayText = rememberHighlightedPreviewText(
         content,
@@ -115,7 +122,7 @@ internal fun MarkdownBlockquote(
         BlockquoteText(
             displayText = displayText,
             style = style,
-            openUri = uriHandler::openUri,
+            openUri = rememberMarkdownUriOpener(),
             onNoteLinkClick = onNoteLinkClick,
             onTaskListItemClick = onTaskListItemClick
         )
@@ -173,9 +180,15 @@ internal fun Modifier.markdownAnnotationTapHandler(
                 return@detectTapGestures
             }
 
-            val url = displayText
-                .getStringAnnotations(tag = "URL", start = position, end = position)
-                .firstOrNull()
+            // Text layout reports the closest caret, which can sit after the tapped glyph.
+            val tappedCharacter = when {
+                position < displayText.length && layout.getBoundingBox(position).contains(offset) -> position
+                position > 0 && layout.getBoundingBox(position - 1).contains(offset) -> position - 1
+                else -> null
+            }
+            val url = tappedCharacter?.let {
+                displayText.getStringAnnotations(tag = "URL", start = it, end = it + 1).firstOrNull()
+            }
             if (url != null) {
                 if (isSupportedMarkdownLink(url.item)) {
                     runCatching { openUri(url.item) }
@@ -195,6 +208,28 @@ internal fun Modifier.markdownAnnotationTapHandler(
                 ?.let { onTaskListItemClick?.invoke(it) }
         }
     }
+
+/** Opens a supported Markdown link using Android's default app or resolver. */
+@Composable
+internal fun rememberMarkdownUriOpener(): (String) -> Unit {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val noEmailApp = stringResource(R.string.markdown_no_email_app)
+    return remember(context, uriHandler, noEmailApp) {
+        { target ->
+            val uri = Uri.parse(target).normalizeScheme()
+            if (uri.scheme == "mailto") {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, uri))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, noEmailApp, Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                uriHandler.openUri(target)
+            }
+        }
+    }
+}
 
 @Composable
 private fun markdownTextStyle(style: TextStyle): TextStyle =

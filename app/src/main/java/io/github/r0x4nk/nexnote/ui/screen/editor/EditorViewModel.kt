@@ -34,6 +34,7 @@ import io.github.r0x4nk.nexnote.domain.usecase.SaveVaultNoteUseCase
 import io.github.r0x4nk.nexnote.domain.usecase.SetNotePreviewModeUseCase
 import io.github.r0x4nk.nexnote.ui.common.NoteOperationRunner
 import io.github.r0x4nk.nexnote.util.NexNoteDebugLog
+import io.github.r0x4nk.nexnote.util.ReorderableMarkdownList
 import io.github.r0x4nk.nexnote.util.TagParser
 import io.github.r0x4nk.nexnote.util.runCatchingPreservingCancellation
 import io.github.r0x4nk.nexnote.util.setAllMarkdownTaskListItems
@@ -276,6 +277,23 @@ class EditorViewModel internal constructor(
             selectionOffset = current.contentSelectionOffset,
             synchronizeEditorContent = true
         )
+    }
+
+    /**
+     * Commits one undoable move between sibling branches. Indices are valid
+     * only for the content the gesture started on.
+     */
+    internal fun movePreviewListItem(markdown: String, from: Int, to: Int): Boolean {
+        val current = _uiState.value
+        if (!current.canReorderList || !current.showPreview || current.content != markdown) return false
+        val updatedContent = ReorderableMarkdownList.parse(current.content)?.move(from, to) ?: return false
+        val snapshot = EditorContentSnapshot(updatedContent, current.contentSelectionOffset)
+        recordImmediateContentHistoryChange(
+            previous = EditorContentSnapshot(current.content, current.contentSelectionOffset),
+            next = snapshot
+        )
+        applyHistorySnapshot(snapshot)
+        return true
     }
 
     /**

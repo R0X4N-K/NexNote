@@ -162,6 +162,15 @@ class MarkdownFormattingTest {
     }
 
     @Test
+    fun `outdent removes one level from mixed tabs and spaces and tracks the selection`() {
+        val text = "\t- First\n \t- Second"
+        val result = MarkdownLineToggle.outdent(text, TextRange(0, text.length))
+
+        assertEquals("- First\n - Second", result.text)
+        assertEquals(TextRange(0, result.text.length), result.selection)
+    }
+
+    @Test
     fun `outdent keeps caret anchored to the text`() {
         val result = MarkdownLineToggle.outdent("  text", TextRange(5))
 

@@ -41,7 +41,8 @@ internal fun MarkdownTaskText(
     openUri: (String) -> Unit,
     onNoteLinkClick: (Long) -> Unit,
     onTaskListItemClick: ((Int) -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    textModifier: Modifier = Modifier
 ) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
     val tasks = remember(text) {
@@ -58,7 +59,7 @@ internal fun MarkdownTaskText(
                 openUri = openUri,
                 onNoteLinkClick = onNoteLinkClick,
                 onTaskListItemClick = onTaskListItemClick
-            )
+            ).then(textModifier) // The inner gesture can consume the release before the tap handler.
         )
         val textLayout = layout ?: return@Box
         val density = LocalDensity.current

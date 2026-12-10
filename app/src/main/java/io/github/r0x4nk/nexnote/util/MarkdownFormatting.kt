@@ -193,17 +193,15 @@ object MarkdownLineToggle {
     /**
      * Increases the indentation of every selected line by one level.
      *
-     * Two spaces match [NEST_INDENT_WIDTH] in the Markdown renderer, so nested
-     * bullets and checklists round-trip cleanly between editing and preview.
+     * Adds the same two-space level that the Markdown renderer uses.
      * Applies at the line level, which also indents task-list items.
      */
     fun indent(text: String, selection: TextRange): MarkdownTextEdit =
         changeSelectedLineIndentation(text, selection, increase = true)
 
     /**
-     * Decreases the indentation of every selected line by one level, removing up
-     * to [INDENTATION_WIDTH] leading spaces per line. Lines indented less than a
-     * full level are outdented by whatever whitespace they actually have.
+     * Decreases the indentation of every selected line by up to one level.
+     * A literal tab counts as a full level.
      */
     fun outdent(text: String, selection: TextRange): MarkdownTextEdit =
         changeSelectedLineIndentation(text, selection, increase = false)
@@ -304,16 +302,12 @@ object MarkdownLineToggle {
         val end = text.lineEndFor(effectiveEnd)
         val lines = text.substring(start, end).split("\n")
 
-        val removedPerLine = IntArray(lines.size)
-        val nextLines = ArrayList<String>(lines.size)
-        lines.forEachIndexed { index, line ->
-            if (increase) {
-                nextLines.add(INDENTATION + line)
-            } else {
-                val removable = line.takeWhile { it == ' ' }.length.coerceAtMost(INDENTATION_WIDTH)
-                removedPerLine[index] = removable
-                nextLines.add(line.substring(removable))
-            }
+        val indentationEdits = lines.map { line ->
+            if (increase) IndentationEdit(0, MarkdownIndent) else line.outdentPrefix()
+        }
+        val nextLines = lines.mapIndexed { index, line ->
+            val edit = indentationEdits[index]
+            edit.prefix + line.substring(edit.removed)
         }
 
         val nextText = text.replaceRange(start, end, nextLines.joinToString("\n"))
@@ -324,14 +318,15 @@ object MarkdownLineToggle {
             var lineStart = start
             for (index in lines.indices) {
                 val lineEnd = lineStart + lines[index].length
+                val edit = indentationEdits[index]
                 if (target >= lineEnd) {
-                    shift += if (increase) INDENTATION_WIDTH else -removedPerLine[index]
+                    shift += edit.prefix.length - edit.removed
                 } else {
                     val positionInLine = target - lineStart
-                    shift += if (increase) {
-                        INDENTATION_WIDTH
+                    shift += if (positionInLine >= edit.removed) {
+                        edit.prefix.length - edit.removed
                     } else {
-                        -removedPerLine[index].coerceAtMost(positionInLine)
+                        positionInLine.coerceAtMost(edit.prefix.length) - positionInLine
                     }
                     break
                 }
@@ -347,8 +342,20 @@ object MarkdownLineToggle {
     }
 }
 
-private const val INDENTATION_WIDTH = 2
-private const val INDENTATION = "  "
+private data class IndentationEdit(val removed: Int, val prefix: String)
+
+private fun String.outdentPrefix(): IndentationEdit {
+    var removed = 0
+    var columns = 0
+    for (character in this) {
+        val width = character.markdownIndentWidth
+        if (width == 0 || columns >= MARKDOWN_INDENT_WIDTH) break
+        removed++
+        columns += width
+    }
+    // A tab after a single space can straddle the outdent boundary.
+    return IndentationEdit(removed, " ".repeat((columns - MARKDOWN_INDENT_WIDTH).coerceAtLeast(0)))
+}
 
 private val HEADING = Regex("""^(#{1,3})\s+(.*)$""")
 private val ANY_HEADING = Regex("""^#{1,6}\s+""")

@@ -40,3 +40,6 @@ data class EditorUiState(
 
 internal val EditorUiState.redactContentForLogs: Boolean
     get() = isVaultNote || isReadOnly
+
+internal val EditorUiState.canReorderList: Boolean
+    get() = !isReadOnly && !isLoading && !isVaultLocked && !isTemplateMode && !isImportingAttachment

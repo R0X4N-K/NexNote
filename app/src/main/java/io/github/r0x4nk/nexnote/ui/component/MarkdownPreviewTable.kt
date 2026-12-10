@@ -23,8 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -53,7 +51,7 @@ internal fun MarkdownTableBlock(
 
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val headerBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-    val uriHandler = LocalUriHandler.current
+    val openUri = rememberMarkdownUriOpener()
 
     BoxWithConstraints(
         modifier = Modifier
@@ -79,9 +77,9 @@ internal fun MarkdownTableBlock(
                     .clip(RoundedCornerShape(6.dp))
                     .border(1.dp, borderColor, RoundedCornerShape(6.dp))
             ) {
-                MarkdownTableHeader(table, style, headerBg, uriHandler, onNoteLinkClick)
+                MarkdownTableHeader(table, style, headerBg, openUri, onNoteLinkClick)
                 HorizontalDivider(thickness = 1.5.dp, color = borderColor)
-                MarkdownTableRows(table, style, borderColor, uriHandler, onNoteLinkClick)
+                MarkdownTableRows(table, style, borderColor, openUri, onNoteLinkClick)
             }
         }
     }
@@ -102,7 +100,7 @@ private fun MarkdownTableHeader(
     table: MarkdownBlock.TableBlock,
     style: TextStyle,
     headerBg: androidx.compose.ui.graphics.Color,
-    uriHandler: UriHandler,
+    openUri: (String) -> Unit,
     onNoteLinkClick: (Long) -> Unit
 ) {
     Row(
@@ -116,7 +114,7 @@ private fun MarkdownTableHeader(
                 content    = headerCell,
                 style      = style.copy(fontWeight = FontWeight.Bold),
                 alignment  = alignment,
-                uriHandler = uriHandler,
+                openUri    = openUri,
                 onNoteLinkClick = onNoteLinkClick,
                 modifier   = Modifier.weight(1f)
             )
@@ -129,7 +127,7 @@ private fun MarkdownTableRows(
     table: MarkdownBlock.TableBlock,
     style: TextStyle,
     borderColor: androidx.compose.ui.graphics.Color,
-    uriHandler: UriHandler,
+    openUri: (String) -> Unit,
     onNoteLinkClick: (Long) -> Unit
 ) {
     val columnCount = table.headers.size
@@ -148,7 +146,7 @@ private fun MarkdownTableRows(
                     content    = cell,
                     style      = style,
                     alignment  = alignment,
-                    uriHandler = uriHandler,
+                    openUri    = openUri,
                     onNoteLinkClick = onNoteLinkClick,
                     modifier   = Modifier.weight(1f)
                 )
@@ -162,7 +160,7 @@ private fun TableCell(
     content: AnnotatedString,
     style: TextStyle,
     alignment: ColumnAlignment,
-    uriHandler: UriHandler,
+    openUri: (String) -> Unit,
     onNoteLinkClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -181,7 +179,7 @@ private fun TableCell(
                 .markdownAnnotationTapHandler(
                     displayText = content,
                     getLayoutResult = { layoutResult },
-                    openUri = uriHandler::openUri,
+                    openUri = openUri,
                     onNoteLinkClick = onNoteLinkClick
                 )
         )

@@ -23,6 +23,10 @@
     <string name="task_mark_completed">Marcar como completada</string>
     <string name="task_mark_not_completed">Marcar como sin completar</string>
     <string name="task_unnamed">Elemento de la lista</string>
+    <string name="list_item_unnamed">Elemento de la lista</string>
+    <string name="list_item_reorder">Reordenar %1$s</string>
+    <string name="list_item_move_up">Mover hacia arriba</string>
+    <string name="list_item_move_down">Mover hacia abajo</string>
     <string name="note_background_color">Color de fondo de la nota</string>
     <string name="note_pinned">Nota fijada</string>
     <string name="edit_creation_date">Editar fecha de creación</string>
@@ -68,6 +72,7 @@
     <string name="attachment_formats">PDF, documentos, audio y más</string>
     <string name="attachment_open">Abrir archivo adjunto</string>
     <string name="attachment_open_failed">Ninguna aplicación puede abrir este archivo o el adjunto no está disponible.</string>
+    <string name="markdown_no_email_app">No hay ninguna aplicación de correo disponible.</string>
     <string name="attachment_vault_hint">Sacar de la caja fuerte para abrir</string>
     <string name="attachment_unavailable">Archivo no disponible</string>
     <string name="attachment_export_hint">Las notas con contenido multimedia se comparten en un ZIP con los archivos originales.</string>

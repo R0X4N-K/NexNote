@@ -12,7 +12,7 @@ import java.util.LinkedHashMap
  * images, and pipe tables.
  *
  * Supported inline syntax includes bold, italic, strikethrough, inline code,
- * links, hard line breaks, and CommonMark escape sequences.
+ * links, automatic email links, hard line breaks, and CommonMark escape sequences.
  *
  * Theming colors flow through every entry point as a single [MarkdownColors]
  * bundle so that adding a new themable surface (highlight, mention, …) does

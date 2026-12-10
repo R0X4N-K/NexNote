@@ -1,5 +1,7 @@
 package io.github.r0x4nk.nexnote.util
 
+import io.github.r0x4nk.nexnote.domain.model.NoteAttachment
+
 /** Scans Markdown destinations without recursing over long labels or rewriting code. */
 internal object PortableMediaLinks {
     data class Link(
@@ -22,6 +24,14 @@ internal object PortableMediaLinks {
 
     fun destinations(text: String): Set<String> = buildSet {
         forEachLink(text) { add(it.destination) }
+    }
+
+    fun hasMedia(text: String): Boolean {
+        if ("](" !in text) return false
+        forEachLink(text) { link ->
+            if (link.isImage || NoteAttachment.isAttachmentPath(link.destination)) return true
+        }
+        return false
     }
 
     fun rewrite(text: String, paths: Map<String, String>): String {

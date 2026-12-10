@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.r0x4nk.nexnote.util.referencedAttachments
 import io.github.r0x4nk.nexnote.util.MarkdownBlock
@@ -33,10 +35,10 @@ internal fun MarkdownPreviewContent(
     state: MarkdownPreviewContentState,
     config: MarkdownPreviewContentConfig
 ) {
-    LazyColumn(
+    MarkdownPreviewList(
         modifier = modifier,
         state = lazyListState,
-        contentPadding = PaddingValues(bottom = config.contentBottomPadding)
+        bottomPadding = config.contentBottomPadding
     ) {
         items(
             count = state.blocks.size,
@@ -51,10 +53,23 @@ internal fun MarkdownPreviewContent(
                 config      = config
             )
         }
-        item(
-            key = PREVIEW_END_ANCHOR_KEY,
-            contentType = PREVIEW_END_ANCHOR_CONTENT_TYPE
-        ) {
+    }
+}
+
+@Composable
+internal fun MarkdownPreviewList(
+    modifier: Modifier,
+    state: LazyListState,
+    bottomPadding: Dp,
+    content: LazyListScope.() -> Unit
+) {
+    LazyColumn(
+        modifier = modifier,
+        state = state,
+        contentPadding = PaddingValues(bottom = bottomPadding)
+    ) {
+        content()
+        item(key = PREVIEW_END_ANCHOR_KEY, contentType = PREVIEW_END_ANCHOR_CONTENT_TYPE) {
             Spacer(Modifier.height(1.dp))
         }
     }

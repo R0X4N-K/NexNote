@@ -48,6 +48,7 @@ import io.github.r0x4nk.nexnote.domain.model.Tag
 import io.github.r0x4nk.nexnote.ui.common.EditorMotion
 import io.github.r0x4nk.nexnote.ui.theme.NoteContentTheme
 import io.github.r0x4nk.nexnote.ui.theme.rememberNoteColors
+import io.github.r0x4nk.nexnote.util.ReorderableMarkdownList
 import io.github.r0x4nk.nexnote.util.MarkdownInlineToggle
 import io.github.r0x4nk.nexnote.util.MarkdownLineToggle
 import io.github.r0x4nk.nexnote.util.MarkdownTextEdit
@@ -66,7 +67,8 @@ internal data class EditorScreenScaffoldContent(
     val imageFileProvider: (String) -> File,
     val vaultImageByteProvider: (suspend (String) -> ByteArray?)?,
     val noteLinkTargets: List<NoteLinkTarget>,
-    val state: EditorScreenState
+    val state: EditorScreenState,
+    val reorderableList: ReorderableMarkdownList? = null
 )
 
 internal data class EditorScreenActions(
@@ -86,6 +88,7 @@ internal data class EditorScreenActions(
     val onNoteLinkAutocompleteSelected: (NoteLinkAutocompleteMatch, NoteLinkTarget) -> Unit,
     val onPreviewNoteLinkClick: (Long) -> Unit,
     val onPreviewTaskListItemClick: (Int) -> Unit = {},
+    val onPreviewListItemMove: (String, Int, Int) -> Boolean = { _, _, _ -> false },
     val onCheckAllTasks: () -> Unit = {},
     val onUncheckAllTasks: () -> Unit = {},
     val onClearAllTags: () -> Unit = {},
@@ -328,6 +331,8 @@ private fun EditorScreenBody(
                     actions.onNoteLinkAutocompleteSelected,
                     actions.onPreviewNoteLinkClick,
                     actions.onPreviewTaskListItemClick,
+                    reorderableList = content.reorderableList,
+                    onPreviewListItemMove = actions.onPreviewListItemMove,
                     onIndent = { actions.applyMarkdownEdit(MarkdownLineToggle::indent) },
                     onOutdent = { actions.applyMarkdownEdit(MarkdownLineToggle::outdent) }
                 )

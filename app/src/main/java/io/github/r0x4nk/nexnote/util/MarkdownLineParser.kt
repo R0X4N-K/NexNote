@@ -9,7 +9,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-private const val NEST_INDENT_WIDTH = 2
 private const val RENDERED_NEST_INDENT = "    "
 private const val CHECKBOX_UNCHECKED_MARKER = "☐ "
 private const val CHECKBOX_CHECKED_MARKER = "☑ "
@@ -133,7 +132,7 @@ private fun AnnotatedString.Builder.appendOrderedListLine(
 }
 
 private fun AnnotatedString.Builder.appendNestedIndent(indent: String) {
-    repeat(indent.length / NEST_INDENT_WIDTH) {
+    repeat(indent.markdownIndentLevel()) {
         append(RENDERED_NEST_INDENT)
     }
 }

@@ -7,22 +7,30 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import java.net.URI
 
-internal fun AnnotatedString.Builder.appendInlineSpans(text: String, colors: MarkdownColors) {
+internal fun AnnotatedString.Builder.appendInlineSpans(
+    text: String,
+    colors: MarkdownColors,
+    autolinkEmails: Boolean = true
+) {
+    val hasEmailCandidate = autolinkEmails && '@' in text
     var index = 0
     while (index < text.length) {
-        index = appendInlineToken(text, index, colors)
+        index = appendInlineToken(text, index, colors, hasEmailCandidate)
     }
 }
 
 private fun AnnotatedString.Builder.appendInlineToken(
     text: String,
     index: Int,
-    colors: MarkdownColors
+    colors: MarkdownColors,
+    autolinkEmails: Boolean
 ): Int {
     appendEscapedCharacter(text, index)?.let { return it }
     appendHardBreak(text, index)?.let { return it }
-    appendStyledToken(text, index, colors)?.let { return it }
+    if (autolinkEmails) appendEmailAddress(text, index, colors)?.let { return it }
+    appendStyledToken(text, index, colors, autolinkEmails)?.let { return it }
     appendInlineCode(text, index, colors)?.let { return it }
     appendNoteLink(text, index, colors)?.let { return it }
     appendLink(text, index, colors)?.let { return it }
@@ -33,15 +41,21 @@ private fun AnnotatedString.Builder.appendInlineToken(
 private fun AnnotatedString.Builder.appendStyledToken(
     text: String,
     index: Int,
-    colors: MarkdownColors
+    colors: MarkdownColors,
+    autolinkEmails: Boolean
 ): Int? {
-    appendDelimitedStyle(text, index, "~~", strikeStyle, colors)?.let { return it }
-    appendDelimitedStyle(text, index, "***", boldItalicStyle, colors)?.let { return it }
-    appendDelimitedStyle(text, index, "___", boldItalicStyle, colors)?.let { return it }
-    appendDelimitedStyle(text, index, "**", boldStyle, colors)?.let { return it }
-    appendDelimitedStyle(text, index, "__", boldStyle, colors)?.let { return it }
-    appendSingleAsteriskItalic(text, index, colors)?.let { return it }
-    return appendSingleUnderscoreItalic(text, index, colors)
+    appendDelimitedStyle(text, index, "~~", strikeStyle, colors, autolinkEmails)?.let { return it }
+    appendDelimitedStyle(text, index, "***", boldItalicStyle, colors, autolinkEmails)?.let { return it }
+    appendDelimitedStyle(text, index, "___", boldItalicStyle, colors, autolinkEmails)?.let { return it }
+    appendDelimitedStyle(text, index, "**", boldStyle, colors, autolinkEmails)?.let { return it }
+    appendDelimitedStyle(text, index, "__", boldStyle, colors, autolinkEmails)?.let { return it }
+    if (text[index] == '*') {
+        return appendItalicOrLiteral(text, index, findSingleStar(text, index + 1), colors, autolinkEmails)
+    }
+    if (text[index] == '_' && text.getOrNull(index + 1) != '_') {
+        return appendItalicOrLiteral(text, index, findSingleUnderscore(text, index + 1), colors, autolinkEmails)
+    }
+    return null
 }
 
 private fun AnnotatedString.Builder.appendEscapedCharacter(
@@ -77,7 +91,8 @@ private fun AnnotatedString.Builder.appendDelimitedStyle(
     index: Int,
     delimiter: String,
     style: SpanStyle,
-    colors: MarkdownColors
+    colors: MarkdownColors,
+    autolinkEmails: Boolean
 ): Int? {
     if (!text.startsWith(delimiter, index)) return null
 
@@ -85,43 +100,22 @@ private fun AnnotatedString.Builder.appendDelimitedStyle(
     if (end == -1) return appendLiteralCharacter(text, index)
 
     withStyle(style) {
-        appendInlineSpans(text.substring(index + delimiter.length, end), colors)
+        appendInlineSpans(text.substring(index + delimiter.length, end), colors, autolinkEmails)
     }
     return end + delimiter.length
-}
-
-private fun AnnotatedString.Builder.appendSingleAsteriskItalic(
-    text: String,
-    index: Int,
-    colors: MarkdownColors
-): Int? {
-    if (text[index] != '*') return null
-
-    val end = findSingleStar(text, index + 1)
-    return appendItalicOrLiteral(text, index, end, colors)
-}
-
-private fun AnnotatedString.Builder.appendSingleUnderscoreItalic(
-    text: String,
-    index: Int,
-    colors: MarkdownColors
-): Int? {
-    if (text[index] != '_' || text.getOrNull(index + 1) == '_') return null
-
-    val end = findSingleUnderscore(text, index + 1)
-    return appendItalicOrLiteral(text, index, end, colors)
 }
 
 private fun AnnotatedString.Builder.appendItalicOrLiteral(
     text: String,
     index: Int,
     end: Int,
-    colors: MarkdownColors
+    colors: MarkdownColors,
+    autolinkEmails: Boolean
 ): Int {
     if (end == -1) return appendLiteralCharacter(text, index)
 
     withStyle(italicStyle) {
-        appendInlineSpans(text.substring(index + 1, end), colors)
+        appendInlineSpans(text.substring(index + 1, end), colors, autolinkEmails)
     }
     return end + 1
 }
@@ -202,12 +196,33 @@ private fun AnnotatedString.Builder.appendLinkIfClosed(
 
     val label = text.substring(index + 1, closeBracket)
     val url = text.substring(closeBracket + 2, closeParen).withoutOptionalMarkdownTitle()
-    withStyle(SpanStyle(color = colors.linkColor, textDecoration = TextDecoration.Underline)) {
-        pushStringAnnotation(tag = "URL", annotation = url)
-        appendInlineSpans(label, colors)
-        pop()
+    appendUrl(url, colors) {
+        appendInlineSpans(label, colors, autolinkEmails = false)
     }
     return closeParen + 1
+}
+
+private fun AnnotatedString.Builder.appendEmailAddress(
+    text: String,
+    index: Int,
+    colors: MarkdownColors
+): Int? {
+    val address = MarkdownPatterns.EMAIL_ADDRESS.matchAt(text, index) ?: return null
+    val url = URI("mailto", address.value, null).toASCIIString()
+    appendUrl(url, colors) { append(address.value) }
+    return address.range.last + 1
+}
+
+private inline fun AnnotatedString.Builder.appendUrl(
+    url: String,
+    colors: MarkdownColors,
+    appendLabel: AnnotatedString.Builder.() -> Unit
+) {
+    withStyle(SpanStyle(color = colors.linkColor, textDecoration = TextDecoration.Underline)) {
+        pushStringAnnotation(tag = "URL", annotation = url)
+        appendLabel()
+        pop()
+    }
 }
 
 private fun AnnotatedString.Builder.appendLiteralCharacter(text: String, index: Int): Int {

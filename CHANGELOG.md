@@ -11,6 +11,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 - Open local Markdown, text, PDF, and NexNote ZIP exports from the Home menu.
 - Restore individual notes and their attached files from new multi-note exports.
 - Select multiple photos or documents from the editor and insert them together at the cursor.
+- Tap email addresses in the Markdown preview to compose a message in an email app.
+- Reorder checklists, bulleted lists, and numbered lists in preview by dragging a handle or pressing and holding the item text. A line marks the insertion point. Drag near the edge to scroll, even when an item spans more than one screen. Items move within their sibling group, carry their subitems with them, and update numbering within each group. A tab and two spaces give the same indentation.
 
 ### Fixed
 

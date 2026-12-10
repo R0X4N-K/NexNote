@@ -155,6 +155,53 @@ class MarkdownParserInlineTest {
     }
 
     @Test
+    fun emailAddresses_areStyledAndExcludeSurroundingPunctuation() {
+        val source = "Contact (First.Last+tag@sub.example.com), or admin%20work@example.org."
+        val result = parse(source)
+        val links = result.getStringAnnotations("URL", 0, result.length)
+
+        assertEquals(source, result.text)
+        assertEquals(
+            listOf("First.Last+tag@sub.example.com", "admin%20work@example.org"),
+            links.map { result.text.substring(it.start, it.end) }
+        )
+        assertEquals(
+            listOf("mailto:First.Last+tag@sub.example.com", "mailto:admin%2520work@example.org"),
+            links.map { it.item }
+        )
+        assertTrue(links.all { link ->
+            result.spanStyles.any { span ->
+                span.start == link.start && span.end == link.end &&
+                    span.item.color == linkColor && span.item.textDecoration == TextDecoration.Underline
+            }
+        })
+    }
+
+    @Test
+    fun emailAddresses_workInsideFormattingAndRespectExistingLinksAndCode() {
+        val result = parse(
+            "__first_last@example.com__ [info@example.org](https://example.org) `code@example.net`"
+        )
+
+        assertEquals("first_last@example.com info@example.org code@example.net", result.text)
+        assertEquals(
+            listOf("mailto:first_last@example.com", "https://example.org"),
+            result.getStringAnnotations("URL", 0, result.length).map { it.item }
+        )
+    }
+
+    @Test
+    fun emailAddresses_doNotLinkFragmentsOfMalformedAddresses() {
+        val source = "@example.com bad..name@example.com name@localhost name@example..com " +
+            "name@example.com- name@example.com_extra name@example.com@other.org éname@example.org " +
+            "name@example.com.123 https://example.org/name@example.com"
+        val result = parse(source)
+
+        assertEquals(source, result.text)
+        assertTrue(result.getStringAnnotations("URL", 0, result.length).isEmpty())
+    }
+
+    @Test
     fun noteLink_producesNoteAnnotationAndUnderline() {
         val result = parse("[[note:42|Project plan]]")
         assertEquals("Project plan", result.text)

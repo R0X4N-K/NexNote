@@ -197,6 +197,110 @@ class EditorViewModelTest : EditorViewModelTestBase() {
     }
 
     @Test
+    fun `checklist move is one undoable change and saves the restored order after redo`() = runTest {
+        val original = "- [ ] first\n- [x] second\n- [ ] third"
+        val reordered = "- [x] second\n- [ ] third\n- [ ] first"
+        fakeNoteDao.addNote(NoteEntity(id = 42L, title = "Checklist", content = original, isPreviewMode = true))
+        val vm = viewModel(noteId = 42L)
+        runCurrent()
+        val version = vm.uiState.value.contentVersion
+
+        assertTrue(vm.movePreviewListItem(original, from = 0, to = 2))
+        assertEquals(reordered, vm.uiState.value.content)
+        assertEquals(version + 1, vm.uiState.value.contentVersion)
+        vm.undoContentChange()
+        assertEquals(original, vm.uiState.value.content)
+        assertFalse(vm.undoRedoState.value.canUndo)
+        vm.redoContentChange()
+        advanceUntilIdle()
+
+        val saved = fakeNoteDao.getNoteById(42L)
+        assertEquals(reordered, saved?.content)
+        assertEquals("Checklist", saved?.title)
+    }
+
+    @Test
+    fun `consecutive checklist moves can be undone individually`() = runTest {
+        val original = "- [ ] first\n- [x] second\n- [ ] third"
+        val afterFirstMove = "- [x] second\n- [ ] first\n- [ ] third"
+        fakeNoteDao.addNote(NoteEntity(id = 42L, content = original, isPreviewMode = true))
+        val vm = viewModel(noteId = 42L)
+        runCurrent()
+
+        assertTrue(vm.movePreviewListItem(original, from = 0, to = 1))
+        assertTrue(vm.movePreviewListItem(afterFirstMove, from = 1, to = 2))
+        vm.undoContentChange()
+        assertEquals(afterFirstMove, vm.uiState.value.content)
+        vm.undoContentChange()
+        assertEquals(original, vm.uiState.value.content)
+    }
+
+    @Test
+    fun `numbered list move saves an entire branch with positional numbers`() = runTest {
+        val original = "1. First\n\t7. Child\n2. Second\n3. Third"
+        val reordered = "1. Second\n2. Third\n3. First\n\t7. Child"
+        fakeNoteDao.addNote(NoteEntity(id = 42L, content = original, isPreviewMode = true))
+        val vm = viewModel(noteId = 42L)
+        runCurrent()
+
+        assertFalse(vm.movePreviewListItem(original, from = 1, to = 2))
+        assertTrue(vm.movePreviewListItem(original, from = 0, to = 3))
+        advanceUntilIdle()
+
+        assertEquals(reordered, fakeNoteDao.getNoteById(42L)?.content)
+        vm.undoContentChange()
+        assertEquals(original, vm.uiState.value.content)
+    }
+
+    @Test
+    fun `checklist move rejects a stale gesture mixed content and edit mode`() = runTest {
+        val original = "- [ ] first\n- [x] second"
+        val mixed = "$original\nA paragraph"
+        fakeNoteDao.addNote(NoteEntity(id = 42L, content = original, isPreviewMode = true))
+        val vm = viewModel(noteId = 42L)
+        runCurrent()
+        vm.onContentChange(mixed)
+        val mixedState = vm.uiState.value
+
+        assertFalse(vm.movePreviewListItem(original, from = 0, to = 1))
+        assertFalse(vm.movePreviewListItem(mixed, from = 0, to = 1))
+        assertEquals(mixedState, vm.uiState.value)
+
+        vm.onContentChange(original)
+        vm.togglePreview()
+        assertFalse(vm.movePreviewListItem(original, from = 0, to = 1))
+        assertEquals(original, vm.uiState.value.content)
+    }
+
+    @Test
+    fun `vault checklist retries a failed save without applying the move twice`() = runTest {
+        val original = "- [ ] first\n- [x] second"
+        val reordered = "- [x] second\n- [ ] first"
+        val vaultRepository = FakeEditorVaultNoteRepository()
+        vaultRepository.addNote(Note(id = 77L, content = original, isInVault = true, isPreviewMode = true))
+        val vm = viewModel(
+            mode = EditorMode.VaultNote(77L),
+            getVaultNoteById = GetVaultNoteByIdUseCase(vaultRepository),
+            saveVaultNote = SaveVaultNoteUseCase(vaultRepository)
+        )
+        runCurrent()
+
+        vaultRepository.failOnSave = true
+        assertTrue(vm.movePreviewListItem(original, from = 0, to = 1))
+        assertFalse(vm.flushPendingChanges())
+        assertTrue(vm.uiState.value.isDirty)
+        assertEquals(reordered, vm.uiState.value.content)
+        assertTrue(vaultRepository.savedNotes.isEmpty())
+
+        vaultRepository.failOnSave = false
+        assertFalse(vm.movePreviewListItem(original, from = 0, to = 1))
+        assertTrue(vm.flushPendingChanges())
+        assertEquals(reordered, vaultRepository.savedNotes.single().content)
+        assertTrue(vaultRepository.savedNotes.single().isInVault)
+        assertNull(fakeNoteDao.getNoteById(77L))
+    }
+
+    @Test
     fun `noteLinkTargets excludes current note and normalizes blank titles`() = runTest {
         fakeNoteDao.addNote(NoteEntity(id = 42L, title = "Current"))
         fakeNoteDao.addNote(NoteEntity(id = 7L, title = "   "))

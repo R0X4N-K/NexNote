@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.r0x4nk.nexnote.ui.common.EditorMotion
+import io.github.r0x4nk.nexnote.ui.component.MarkdownListPreview
 import io.github.r0x4nk.nexnote.ui.component.MarkdownPreview
+import io.github.r0x4nk.nexnote.util.ReorderableMarkdownList
 import java.io.File
 
 private val EditorContentHorizontalPadding = 8.dp
@@ -70,6 +72,8 @@ internal fun ColumnScope.EditorContentModeBox(
     onNoteLinkAutocompleteSelected: (NoteLinkAutocompleteMatch, NoteLinkTarget) -> Unit,
     onPreviewNoteLinkClick: (Long) -> Unit,
     onPreviewTaskListItemClick: (Int) -> Unit = {},
+    reorderableList: ReorderableMarkdownList? = null,
+    onPreviewListItemMove: (String, Int, Int) -> Boolean = { _, _, _ -> false },
     onIndent: () -> Unit = {},
     onOutdent: () -> Unit = {}
 ) {
@@ -142,7 +146,9 @@ internal fun ColumnScope.EditorContentModeBox(
                         vaultImageByteProvider = vaultImageByteProvider,
                         state = state,
                         onPreviewNoteLinkClick = onPreviewNoteLinkClick,
-                        onPreviewTaskListItemClick = onPreviewTaskListItemClick
+                        onPreviewTaskListItemClick = onPreviewTaskListItemClick,
+                        reorderableList = reorderableList,
+                        onPreviewListItemMove = onPreviewListItemMove
                     )
                 }
                 EditorContentTarget.Edit -> {
@@ -221,21 +227,41 @@ private fun EditorMarkdownPreview(
     vaultImageByteProvider: (suspend (String) -> ByteArray?)?,
     state: EditorScreenState,
     onPreviewNoteLinkClick: (Long) -> Unit,
-    onPreviewTaskListItemClick: (Int) -> Unit
+    onPreviewTaskListItemClick: (Int) -> Unit,
+    reorderableList: ReorderableMarkdownList?,
+    onPreviewListItemMove: (String, Int, Int) -> Boolean
 ) {
+    val modifier = Modifier
+        .fillMaxSize()
+        .padding(
+            horizontal = EditorContentHorizontalPadding,
+            vertical = EditorContentTopPadding
+        )
+    val highlights = state.visibleContentHighlightRanges()
+    val activeHighlight = state.activeContentHighlightRange()
+    if (reorderableList != null) {
+        MarkdownListPreview(
+            markdown = uiState.content,
+            reorderableList = reorderableList,
+            listState = state.previewListState,
+            modifier = modifier,
+            bottomPadding = fadeBottomPadding,
+            highlightRanges = highlights,
+            activeHighlightRange = activeHighlight,
+            onNoteLinkClick = onPreviewNoteLinkClick,
+            onTaskClick = onPreviewTaskListItemClick,
+            onMove = onPreviewListItemMove
+        )
+        return
+    }
     MarkdownPreview(
         markdown = uiState.content,
         lazyListState = state.previewListState,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                horizontal = EditorContentHorizontalPadding,
-                vertical = EditorContentTopPadding
-            ),
+        modifier = modifier,
         imageFileProvider = imageFileProvider,
         vaultImageByteProvider = vaultImageByteProvider,
-        highlightRanges = state.visibleContentHighlightRanges(),
-        activeHighlightRange = state.activeContentHighlightRange(),
+        highlightRanges = highlights,
+        activeHighlightRange = activeHighlight,
         contentBottomPadding = fadeBottomPadding,
         onNoteLinkClick = onPreviewNoteLinkClick,
         onTaskListItemClick = onPreviewTaskListItemClick.takeUnless { uiState.isReadOnly }

@@ -13,6 +13,9 @@ This README describes NexNote 1.0.5. See the
 ## What you can do
 
 - Write Markdown notes with a preview, checklists, tables, images, and file attachments.
+- In preview, reorder a checklist, bulleted list, or numbered list by dragging a handle or pressing and holding the item text before dragging. A line marks the new insertion point, and holding the finger near an edge scrolls the list. The note body must contain only items of the same list type, with optional blank lines. Items move within their sibling group and carry their subitems with them. Each numbered group keeps its own sequence.
+- The indent controls and the Tab key add two spaces per level. Existing literal tabs count as one level when viewing and reordering a list.
+- Tap an email address in the Markdown preview to compose a message in your email app.
 - Find notes with full-text search, tags, pin filters, and sorting.
 - Browse notes in Calendar and Agenda, reuse templates, and view writing statistics.
 - Select notes for bulk actions, or recover deleted notes from the trash.

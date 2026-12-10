@@ -23,6 +23,10 @@
     <string name="task_mark_completed">Als erledigt markieren</string>
     <string name="task_mark_not_completed">Als nicht erledigt markieren</string>
     <string name="task_unnamed">Checklistenpunkt</string>
+    <string name="list_item_unnamed">Listeneintrag</string>
+    <string name="list_item_reorder">%1$s verschieben</string>
+    <string name="list_item_move_up">Nach oben verschieben</string>
+    <string name="list_item_move_down">Nach unten verschieben</string>
     <string name="note_background_color">Hintergrundfarbe der Notiz</string>
     <string name="note_pinned">Angeheftete Notiz</string>
     <string name="edit_creation_date">Erstellungsdatum ändern</string>
@@ -65,6 +69,7 @@
     <string name="attachment_formats">PDF, Dokumente, Audio und mehr</string>
     <string name="attachment_open">Anhang öffnen</string>
     <string name="attachment_open_failed">Keine App kann diese Datei öffnen oder der Anhang ist nicht verfügbar.</string>
+    <string name="markdown_no_email_app">Keine E-Mail-App verfügbar.</string>
     <string name="attachment_vault_hint">Zum Öffnen aus dem Tresor entfernen</string>
     <string name="attachment_unavailable">Datei nicht verfügbar</string>
     <string name="attachment_export_hint">Notizen mit Medien werden als ZIP mit den Originaldateien geteilt.</string>
