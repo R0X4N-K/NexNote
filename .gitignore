@@ -6,6 +6,9 @@
 /.claude/
 /.kotlin/
 
+# Local agent instructions
+/AGENTS.md
+
 # Gradle and Android build output
 .gradle/
 **/build/
