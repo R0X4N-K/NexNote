@@ -35,17 +35,11 @@ physical-dimension profiles are retained.
 
 ## Screenshots
 
-The Fastlane screenshots were refreshed on 18 September 2026 from the 1.0.5
-(code 37) source, using the debug build on a Pixel 9 Pro XL Android 16 emulator.
-They show the English interface with the default light theme and Violet accent:
-
-- `1.png`: the Notes list with five original synthetic notes and rendered
-  Markdown headings, emphasis, list items, and a completed checklist item.
-- `2.png`: the rendered preview of the synthetic "Weekly checklist" note.
-
-Both are direct, unretouched 1344×2992 PNG captures. Android demo mode fixes the
-status bar at 09:41 and hides notifications. No personal or third-party content
-is included. The screenshots are distributed with NexNote under `GPL-3.0-only`.
+The eight Fastlane screenshots show NexNote 1.1.0 (38) in English on a
+Pixel 8 Android 16 emulator. They use the dark theme, Violet accent and Inter.
+Each 1080×2400 PNG is a direct capture from the debug app with synthetic notes
+and a sample CSV. Android demo mode sets the clock to 09:41 and hides
+notifications. The screenshots are distributed under GPL-3.0-only.
 
 ## Distributed assets
 
@@ -58,8 +52,14 @@ is included. The screenshots are distributed with NexNote under `GPL-3.0-only`.
 | `app/src/main/res/drawable/ic_launcher_monochrome.xml` | `EDE7653804F3B0801DB99581F34DF570635AC445682544D0D09E9A351B00CD71` | Single-color derivation of the original silhouette; GPL-3.0-only |
 | both `app/src/main/res/mipmap-anydpi/ic_launcher*.xml` | `ADA31DA9E23F4520F3753E71CA23799A107431473DAA3774B6CECAC26847260C` | Adaptive-icon references to the three layers above |
 | `fastlane/metadata/android/en-US/images/icon.png` | `F49A3A87252F825CBEB4CA165903B6C349E4A2674EC11A53FAB9174015841E36` | Production rendering of the same identity; GPL-3.0-only |
-| `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` | `5ECBC9C09139D9D75C7D31BDBEBA3DEDF14373FA3EFC57E68178E9015E7D3B04` | Project screenshot with synthetic content; GPL-3.0-only |
-| `fastlane/metadata/android/en-US/images/phoneScreenshots/2.png` | `0DAB199C09AB0B9CB54DA2CD4C47E108E9E268A2D849DEEB3C2C7119C2D257A9` | Project screenshot with synthetic checklist; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` | `1E04E37C11392A1B9E8825FB3495C84F9EEF74A3C2EF0727894A4E87EF4B2005` | Notes in grid view with tags and pinned cards; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/2.png` | `C040C40EAE0BB7250A20118BADC4A7DB853EE08F7AF102B7B64824BC50CD183F` | Markdown preview with a table and a CSV attachment; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/3.png` | `40DFADC6561D41012E7AFD13C3FC781A531DB15432BFAF29E3A8FC0D8AC20657` | Nested checklist with drag handles; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/4.png` | `37EDCA9B01677DE0E8B042897E606BAF81E409BF4D17CA50ED18673B45D4CB36` | Calendar and notes for the selected day; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/5.png` | `CDB177732DCD664F907955FA0269C4578E30B3B4D2BC99D5F2533D056E880430` | Writing activity and statistics; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/6.png` | `7CB1C7634134A6E9FFE6E2F2216C571C2612A406241529FCBFE31FF9CA660E57` | Built-in templates; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/7.png` | `20360F31B1696F4B7B7380B0BC2AB7A7CCC6519B08BDD78E5DCC5DF32F69FF54` | Vault privacy and lock settings; GPL-3.0-only |
+| `fastlane/metadata/android/en-US/images/phoneScreenshots/8.png` | `57C5ABFE4FEA04CE87755C79DD2CC2666F4441B1B5E16BBBF742332EFAFA60DF` | Markdown export with media; GPL-3.0-only |
 
 Source vectors, production exports, and the visual validation sheet are retained
 under `artwork/`; `artwork/README.md` describes their relationships.

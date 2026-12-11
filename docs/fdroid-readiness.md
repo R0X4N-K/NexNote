@@ -57,8 +57,7 @@ pass all 947 JVM tests. Eleven focused Android tests passed on an Android 16
 emulator, covering shared-text persistence, legacy card previews, and cold/warm
 share intents. These are focused device results, not a full device-suite run.
 
-The two Fastlane screenshots now show the 1.0.5 interface and synthetic notes;
-see the [asset inventory](fdroid-asset-inventory.md) for capture details and hashes.
+The two Fastlane screenshots for 1.0.5 showed the app with synthetic notes.
 The metadata template retained the earlier build entries and added 1.0.5.
 The 1.0.4 [F-Droid pipeline #2860628475](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/2860628475)
 passed all nine jobs and verified reproducibility. The 1.0.5 server result must
@@ -107,3 +106,10 @@ The rebased recipe contains only 1.0.5 (code 37)
 and pins source commit `ab4456e2cd26184361c044e4906f97c18a58d64f`.
 See [pipeline #3144658876](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/3144658876)
 for the build status. Publication awaits maintainer review and merge.
+
+## F-Droid listing — 2026-12-11
+
+The [catalog](https://f-droid.org/packages/io.github.r0x4nk.nexnote/) lists
+1.0.5 (37). The [live recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/io.github.r0x4nk.nexnote.yml)
+checks version tags and reads the version and code from the Gradle file.
+F-Droid verifies the signed GitHub APK against its own build before publication.

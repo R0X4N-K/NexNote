@@ -1,12 +1,12 @@
 # Build and release maintenance
 
-This guide describes NexNote 1.0.5 (code 37), released from tag `v1.0.5`.
+This guide describes NexNote 1.1.0 (code 38), released from tag `v1.1.0`.
 
 ## Build configuration
 
 | Setting | Current value |
 | --- | --- |
-| Release version / code | 1.0.5 / 37 |
+| Release version / code | 1.1.0 / 38 |
 | Minimum Android version | API 29 |
 | Compile SDK | 36.1 |
 | Target SDK | 36 |
@@ -74,7 +74,7 @@ existing release tag or replace its APK with different contents.
 
 ## F-Droid
 
-The [metadata template](fdroid-submission-template.yml) targets 1.0.5. It uses
+The [F-Droid recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/io.github.r0x4nk.nexnote.yml) checks release tags automatically. It uses
 `Binaries` to locate the signed upstream APK and `AllowedAPKSigningKeys` to pin
 the [production certificate](../signature/README.md). Update checks read
 `baseVersionCode` and `versionName` from `app/build.gradle.kts`.

@@ -1,0 +1,5 @@
+- Drag to reorder lists and checklists. Subitems move with their parent.
+- Add multiple photos or files at once.
+- Open text files, Markdown and PDFs from Home.
+- Restore notes and attachments from NexNote ZIP exports.
+- Tap an email address in preview to write a message.

@@ -6,18 +6,20 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
-- Open local Markdown, text, PDF, and NexNote ZIP exports from the Home menu.
-- Restore individual notes and their attached files from new multi-note exports.
-- Select multiple photos or documents from the editor and insert them together at the cursor.
-- Tap email addresses in the Markdown preview to compose a message in an email app.
-- Reorder checklists, bulleted lists, and numbered lists in preview by dragging a handle or pressing and holding the item text. A line marks the insertion point. Drag near the edge to scroll, even when an item spans more than one screen. Items move within their sibling group, carry their subitems with them, and update numbering within each group. A tab and two spaces give the same indentation.
+- Drag to reorder checklists, bullets and numbered lists in preview. Subitems move with their parent.
+- Open text files, Markdown, PDFs and NexNote ZIP exports from Home.
+- Restore individual notes and their files from new multi-note exports.
+- Add several photos or files at once.
+- Tap an email address in preview to write a message.
 
 ### Fixed
 
-- Make long text exports reimportable and stream Markdown bundles one note at a time.
-- Verify and prepare archive attachments before saving notes, with cancellation and restart cleanup.
+- Make long text exports readable on import and use less memory for large Markdown bundles.
+- Check files before restoring notes and clean up interrupted imports.
 
 ## [1.0.5] - 2026-09-18
 

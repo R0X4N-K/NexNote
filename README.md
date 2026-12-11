@@ -7,8 +7,8 @@
 NexNote is an Android app for keeping notes on your device. It works without an
 account, a server, or an internet connection. It has no ads or analytics.
 
-This README describes NexNote 1.0.5. See the
-[changelog](CHANGELOG.md#105---2026-09-18) for the changes in this release.
+This README describes NexNote 1.1.0. See the
+[changelog](CHANGELOG.md#110---2026-12-11) for the changes in this release.
 
 ## What you can do
 
@@ -20,7 +20,8 @@ This README describes NexNote 1.0.5. See the
 - Browse notes in Calendar and Agenda, reuse templates, and view writing statistics.
 - Select notes for bulk actions, or recover deleted notes from the trash.
 - Keep selected notes and their files in a PIN-protected Vault.
-- Receive text and images from other apps, or open supported text files as notes.
+- Open text files, Markdown and PDFs, or receive text and images from other apps.
+- Add multiple photos or documents at once and restore notes from NexNote ZIP exports.
 - Export to text, Markdown, or PDF; print notes or share document attachments in a ZIP.
 - Choose light, dark, OLED, or system appearance, nine accent colors, Android
   device colors, and one of five typefaces, and adjust the text size.
@@ -76,7 +77,7 @@ in one Android module.
 | `artwork/` | Logo sources and exports |
 
 The release package is `io.github.r0x4nk.nexnote`; debug adds `.debug`.
-The source version is `1.0.5` / code `37`, released from tag `v1.0.5`.
+The source version is `1.1.0` / code `38`, released from tag `v1.1.0`.
 
 ## Releases and F-Droid
 
@@ -84,15 +85,11 @@ The [release workflow](.github/workflows/release.yml) builds and signs a univers
 APK when a `v*` tag is pushed. Read [Contributing](CONTRIBUTING.md#releases) before
 creating a release tag: its version must match the build configuration.
 
-The F-Droid submission is tracked in
-[merge request !46620](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46620).
-The merge request was reopened on 2 December 2026. The rebased submission
-targets only 1.0.5 and pins the release commit.
-See the [pipeline for the rebased submission](https://gitlab.com/R0X4N-K/fdroiddata/-/pipelines/3144658876)
-for the latest build status. Publication awaits the F-Droid maintainers' review
-and merge.
-Store screenshots show the 1.0.5 interface with synthetic example notes; see the
-[asset inventory](docs/fdroid-asset-inventory.md).
+[NexNote on F-Droid](https://f-droid.org/packages/io.github.r0x4nk.nexnote/)
+uses [automatic tag checks](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/io.github.r0x4nk.nexnote.yml).
+F-Droid rebuilds the app and compares it with the signed GitHub APK before publication.
+
+The [asset inventory](docs/fdroid-asset-inventory.md) records the store screenshots.
 See the [build guide](docs/fdroid-build-supply-chain.md),
 [historical submission record](docs/fdroid-readiness.md), and
 [signing certificate](signature/README.md).
