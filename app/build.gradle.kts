@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val baseVersionCode = 38
+val baseVersionCode = 39
 
 val prepareLegalAssets by tasks.registering(Sync::class) {
     from(rootProject.file("LICENSE")) {
@@ -41,7 +41,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = baseVersionCode
-        versionName = "1.1.0"
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -97,6 +97,15 @@ dependencyLocking {
 
 dependencies {
     implementation(libs.tink)
+    implementation(libs.latex.renderer) {
+        // Use the app’s AndroidX Compose stack and coroutine version.
+        exclude(group = "org.jetbrains.kotlinx")
+        exclude(group = "org.jetbrains.compose.material3")
+        exclude(group = "org.jetbrains.compose.ui")
+        exclude(group = "org.jetbrains.compose.foundation")
+        exclude(group = "org.jetbrains.compose.runtime")
+    }
+    implementation(libs.latex.fonts) { isTransitive = false }
     implementation(libs.material.color.utilities)
 
     // Core

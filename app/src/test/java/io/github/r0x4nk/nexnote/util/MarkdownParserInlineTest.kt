@@ -22,6 +22,15 @@ class MarkdownParserInlineTest {
     private fun parse(text: String) = MarkdownParser.parse(text, colors)
 
     @Test
+    fun math_preservesSubscriptsAndEscapedBraces() {
+        val formula = "$\\{x_1, x_2\\}$"
+        val result = parse(formula)
+        assertEquals(formula, result.text)
+        assertTrue(result.spanStyles.isEmpty())
+        assertEquals(1, result.getStringAnnotations(MATH_TAG, 0, result.length).size)
+    }
+
+    @Test
     fun plainText_noMarkdown_returnsSameText() {
         val result = parse("Plain text without formatting")
         assertEquals("Plain text without formatting", result.text)

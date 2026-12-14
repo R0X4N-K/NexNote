@@ -28,6 +28,7 @@ private fun AnnotatedString.Builder.appendInlineToken(
     autolinkEmails: Boolean
 ): Int {
     appendEscapedCharacter(text, index)?.let { return it }
+    if (text[index] == '$') appendMath(text, index)?.let { return it }
     appendHardBreak(text, index)?.let { return it }
     if (autolinkEmails) appendEmailAddress(text, index, colors)?.let { return it }
     appendStyledToken(text, index, colors, autolinkEmails)?.let { return it }
@@ -50,10 +51,10 @@ private fun AnnotatedString.Builder.appendStyledToken(
     appendDelimitedStyle(text, index, "**", boldStyle, colors, autolinkEmails)?.let { return it }
     appendDelimitedStyle(text, index, "__", boldStyle, colors, autolinkEmails)?.let { return it }
     if (text[index] == '*') {
-        return appendItalicOrLiteral(text, index, findSingleStar(text, index + 1), colors, autolinkEmails)
+        return appendItalicOrLiteral(text, index, text.indexOutsideMath("*", index + 1), colors, autolinkEmails)
     }
     if (text[index] == '_' && text.getOrNull(index + 1) != '_') {
-        return appendItalicOrLiteral(text, index, findSingleUnderscore(text, index + 1), colors, autolinkEmails)
+        return appendItalicOrLiteral(text, index, text.indexOutsideMath("_", index + 1), colors, autolinkEmails)
     }
     return null
 }
@@ -96,7 +97,7 @@ private fun AnnotatedString.Builder.appendDelimitedStyle(
 ): Int? {
     if (!text.startsWith(delimiter, index)) return null
 
-    val end = text.indexOf(delimiter, index + delimiter.length)
+    val end = text.indexOutsideMath(delimiter, index + delimiter.length)
     if (end == -1) return appendLiteralCharacter(text, index)
 
     withStyle(style) {
@@ -252,24 +253,4 @@ private fun String.withoutOptionalMarkdownTitle(): String {
 }
 
 private fun isEscapable(ch: Char): Boolean =
-    ch in "\\`*_{}[]()#+-.!|~"
-
-private fun findSingleStar(text: String, from: Int): Int =
-    findSingleDelimiter(text, from, '*')
-
-private fun findSingleUnderscore(text: String, from: Int): Int =
-    findSingleDelimiter(text, from, '_')
-
-private fun findSingleDelimiter(text: String, from: Int, delimiter: Char): Int {
-    for (index in from until text.length) {
-        if (text[index].isSingleDelimiter(text, index, delimiter)) {
-            return index
-        }
-    }
-    return -1
-}
-
-private fun Char.isSingleDelimiter(text: String, index: Int, delimiter: Char): Boolean =
-    this == delimiter &&
-        text.getOrNull(index - 1) != delimiter &&
-        text.getOrNull(index + 1) != delimiter
+    ch in "$\\`*_{}[]()#+-.!|~"

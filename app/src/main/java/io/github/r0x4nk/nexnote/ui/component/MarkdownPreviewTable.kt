@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -170,7 +169,7 @@ private fun TableCell(
         modifier         = modifier.padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = alignment.toContentAlignment()
     ) {
-        BasicText(
+        MarkdownMathText(
             text         = content,
             style        = style.copy(color = MaterialTheme.colorScheme.onSurface),
             onTextLayout = { layoutResult = it },

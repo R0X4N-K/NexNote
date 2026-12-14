@@ -1,6 +1,7 @@
 package io.github.r0x4nk.nexnote.ui.component
 
 import io.github.r0x4nk.nexnote.util.AttachmentMarkdown
+import io.github.r0x4nk.nexnote.util.visitMarkdownLines
 
 internal data class MarkdownSourceRange(
     val start: Int,
@@ -88,7 +89,15 @@ private class MarkdownSourceRangeBuilder(
     private var fenceMarker = ""
 
     fun build(): List<MarkdownSourceRange> {
-        lines.forEachIndexed { index, line -> processLine(index, line) }
+        lines.visitMarkdownLines(
+            inCodeFence = { inCodeFence },
+            onLine = ::processLine,
+            onDisplay = { start, end ->
+                finishOpenBlocks()
+                addSingleBlockRange(lineStarts[start], lineEnd(end))
+            },
+            flushText = ::flushText
+        )
         finishOpenBlocks()
         return ranges.ifEmpty { listOf(MarkdownSourceRange(start = 0, end = markdown.length)) }
     }

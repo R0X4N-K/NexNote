@@ -7,7 +7,7 @@ internal fun parseTableRow(line: String, colors: MarkdownColors): List<Annotated
     line.trim()
         .removePrefix("|")
         .removeSuffix("|")
-        .split("|")
+        .splitTableCells()
         .map { cell ->
             buildAnnotatedString { appendInlineSpans(cell.trim(), colors) }
         }
@@ -26,5 +26,19 @@ internal fun parseSeparatorRow(line: String, columnCount: Int): List<ColumnAlign
             cell.endsWith(":") -> ColumnAlignment.RIGHT
             else -> ColumnAlignment.LEFT
         }
+    }
+}
+
+private fun String.splitTableCells(): List<String> {
+    if ('$' !in this) return split("|")
+    return buildList {
+        var start = 0
+        while (true) {
+            val end = indexOutsideMath("|", start)
+            if (end < 0) break
+            add(substring(start, end))
+            start = end + 1
+        }
+        add(substring(start))
     }
 }

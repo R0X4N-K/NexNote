@@ -41,6 +41,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.r0x4nk.nexnote.R
 import io.github.r0x4nk.nexnote.util.NexNoteDebugLog
 import io.github.r0x4nk.nexnote.util.markdownListContinuationForLine
@@ -180,6 +181,8 @@ internal fun ContentField(
     activeSearchRange: IntRange? = null,
     trailingSpacerLines: Int = 0
 ) {
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val drawing = remember(textFieldState, measurer) { EditorScrollDrawing(measurer) }
     val fallbackHighlightColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
     val searchHighlightColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
     val activeSearchHighlightColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f)
@@ -238,7 +241,7 @@ internal fun ContentField(
 
     BasicTextField(
         state = textFieldState,
-        modifier = modifier.onPreviewKeyEvent { event ->
+        modifier = modifier.then(drawing.fieldModifier).onPreviewKeyEvent { event ->
             handleEditorTabKey(event, onIndent = onIndent, onOutdent = onOutdent)
         },
         readOnly = readOnly,
@@ -250,10 +253,16 @@ internal fun ContentField(
         outputTransformation = outputTransformation,
         scrollState = scrollState,
         onTextLayout = { getResult ->
-            getResult()?.let(onLayoutResult)
+            val result = getResult()
+            drawing.layout = result
+            result?.let(onLayoutResult)
         },
         decorator = TextFieldDecorator { inner ->
-            ContentFieldDecoration(textFieldState.text.isEmpty(), inner)
+            ContentFieldDecoration(
+                isEmpty = textFieldState.text.isEmpty(),
+                inner = inner,
+                modifier = with(drawing) { Modifier.drawScrollWindow(textFieldState, scrollState) }
+            )
         }
     )
 }
@@ -365,9 +374,10 @@ internal fun Flow<TextFieldValue>.userTextFieldChanges(
 @Composable
 private fun ContentFieldDecoration(
     isEmpty: Boolean,
-    inner: @Composable () -> Unit
+    inner: @Composable () -> Unit,
+    modifier: Modifier
 ) {
-    Box(contentAlignment = Alignment.TopStart) {
+    Box(modifier, contentAlignment = Alignment.TopStart) {
         if (isEmpty) {
             Text(
                 text = stringResource(R.string.editor_placeholder),

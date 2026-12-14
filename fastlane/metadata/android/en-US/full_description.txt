@@ -1,6 +1,6 @@
 NexNote keeps your notes on your Android device. It works offline, with no account, ads or analytics.
 
-Write in Markdown and preview tables, links and checklists. Drag items to reorder a checklist, bulleted list or numbered list. Subitems move with their parent.
+Write in Markdown and preview tables, links, checklists and LaTeX formulas. Drag items to reorder a checklist, bulleted list or numbered list. Subitems move with their parent.
 
 * Add several photos or documents at once.
 * Pin notes, search their contents and filter by tag.

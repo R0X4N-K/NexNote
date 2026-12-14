@@ -3,7 +3,6 @@ package io.github.r0x4nk.nexnote.ui.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,7 @@ internal fun MarkdownTaskText(
         text.getStringAnnotations(MARKDOWN_TASK_LIST_ANNOTATION_TAG, 0, text.length)
     }
     Box(modifier) {
-        BasicText(
+        MarkdownMathText(
             text = text,
             style = style,
             onTextLayout = { layout = it },

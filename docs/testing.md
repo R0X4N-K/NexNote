@@ -48,6 +48,7 @@ These fixtures belong to the test APK, not the release app.
 | Deferred deletion and undo retention | `PendingImageCleanupTest`, `EditorFileRetentionTest` |
 | ZIP and media export options | `AttachmentBundleExporterTest`, `ExportMediaPolicyTest` |
 | Accessibility | `RadialMenuAccessibilityTest`, `MarkdownTaskAccessibilityTest` |
+| Long notes and wide formulas | `EditorScrollRenderingTest`, `MarkdownPreviewMathTest` |
 | Colors and card metadata | `ColorContrastTest`, `NoteCardMetadataTest` |
 | Shared Markdown and legacy card previews | `ExternalShareImporterTest`, `NoteCardMarkdownRegressionTest` |
 

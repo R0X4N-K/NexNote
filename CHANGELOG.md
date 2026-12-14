@@ -6,6 +6,18 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Markdown preview renders inline and display LaTeX math offline, including formulas in tables and quotes.
+
+### Fixed
+
+- Reduce stuttering when scrolling long, multi-paragraph notes in edit mode.
+- Preserve table columns and emphasis around literal dollar signs next to math.
+- Accept multiline formulas at the documented 2,048-character limit.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

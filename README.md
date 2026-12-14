@@ -7,7 +7,7 @@
 NexNote is an Android app for keeping notes on your device. It works without an
 account, a server, or an internet connection. It has no ads or analytics.
 
-This README describes NexNote 1.1.0. See the
+This README describes NexNote 1.2.0. See the
 [changelog](CHANGELOG.md#110---2026-12-11) for the changes in this release.
 
 ## What you can do
@@ -31,6 +31,23 @@ Ordinary notes use Android's private app storage; Vault content has additional
 PIN-based encryption. Automatic Android backup and device transfer are disabled.
 Export anything you want to keep before uninstalling or changing devices.
 See [Vault and backup](docs/vault-and-backup.md) for details.
+
+## Math in Markdown preview
+
+Use `$x_1^2$` inside a sentence or put `$$` around a standalone equation.
+For example, the following block displays a fraction and a sum.
+
+```markdown
+$$
+\frac{1}{n} \sum_{i=1}^{n} x_i
+$$
+```
+
+The preview works offline. Swipe sideways on wide formulas. Code spans and
+fenced code blocks stay literal. Editing and Markdown export keep the original
+source. The preview supports math expressions up to 2,048 characters and
+32 nested groups. Custom macro definitions and full LaTeX documents are
+outside its scope.
 
 ## Build and test
 
@@ -77,7 +94,7 @@ in one Android module.
 | `artwork/` | Logo sources and exports |
 
 The release package is `io.github.r0x4nk.nexnote`; debug adds `.debug`.
-The source version is `1.1.0` / code `38`, released from tag `v1.1.0`.
+The source version is `1.2.0` / code `39`, released from tag `v1.2.0`.
 
 ## Releases and F-Droid
 

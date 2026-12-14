@@ -23,7 +23,17 @@ private class MarkdownBlockParsingSession(
             return listOf(MarkdownBlock.TextBlock(AnnotatedString(text)))
         }
 
-        text.split("\n").forEach(::consumeLine)
+        val lines = text.split("\n")
+        lines.visitMarkdownLines(
+            inCodeFence = { inCodeFence },
+            onLine = { _, line -> consumeLine(line) },
+            onDisplay = { start, end ->
+                flushRemaining()
+                val source = lines.subList(start, end + 1).joinToString("\n")
+                blocks += MarkdownBlock.TextBlock(displayMath(source))
+            },
+            flushText = ::flushText
+        )
         flushRemaining()
         return blocks.ifEmpty { listOf(MarkdownBlock.TextBlock(AnnotatedString(text))) }
     }

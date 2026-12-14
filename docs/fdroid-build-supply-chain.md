@@ -1,12 +1,12 @@
 # Build and release maintenance
 
-This guide describes NexNote 1.1.0 (code 38), released from tag `v1.1.0`.
+This guide describes NexNote 1.2.0 (code 39), released from tag `v1.2.0`.
 
 ## Build configuration
 
 | Setting | Current value |
 | --- | --- |
-| Release version / code | 1.1.0 / 38 |
+| Release version / code | 1.2.0 / 39 |
 | Minimum Android version | API 29 |
 | Compile SDK | 36.1 |
 | Target SDK | 36 |

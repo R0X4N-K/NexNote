@@ -1,4 +1,5 @@
 [versions]
+latex = "1.6.3-kt2.1.0"
 materialKolor = "3.0.0"
 agp = "9.1.1"
 # Host-specific AAPT2 artifacts use the AGP version plus its published build number.
@@ -26,6 +27,8 @@ coroutines = "1.10.1"
 tink = "1.18.0"
 
 [libraries]
+latex-renderer = { module = "io.github.huarangmeng:latex-renderer-android", version.ref = "latex" }
+latex-fonts = { module = "io.github.huarangmeng:latex-fonts-katex-android", version.ref = "latex" }
 material-color-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "materialKolor" }
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

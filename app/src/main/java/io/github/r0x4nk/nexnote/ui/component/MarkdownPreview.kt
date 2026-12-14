@@ -3,6 +3,7 @@ package io.github.r0x4nk.nexnote.ui.component
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hrm.latex.renderer.measure.rememberLatexMeasurer
 import io.github.r0x4nk.nexnote.domain.model.TableLayoutMode
 import io.github.r0x4nk.nexnote.ui.theme.rememberContentMarkdownColors
 import io.github.r0x4nk.nexnote.util.MarkdownBlock
@@ -69,12 +71,15 @@ fun MarkdownPreview(
         onTaskListItemClick    = onTaskListItemClick
     )
 
-    MarkdownPreviewContent(
-        modifier      = modifier,
-        lazyListState = lazyListState,
-        state         = contentState,
-        config        = config
-    )
+    val measurer = if (remember(markdown) { '$' in markdown }) rememberLatexMeasurer() else null
+    CompositionLocalProvider(LocalMathMeasurer provides measurer) {
+        MarkdownPreviewContent(
+            modifier = modifier,
+            lazyListState = lazyListState,
+            state = contentState,
+            config = config
+        )
+    }
 }
 
 internal class MarkdownPreviewContentConfig(
@@ -113,15 +118,12 @@ private fun rememberMarkdownPreviewContentState(markdown: String): MarkdownPrevi
 private fun rememberMarkdownBlocks(
     markdown: String,
     colors: MarkdownColors
-): State<List<MarkdownBlock>> =
-    produceState(
-        initialValue = remember(markdown, colors) {
-            MarkdownParser.getCached(markdown, colors) ?: emptyList()
-        },
-        key1 = markdown,
-        key2 = colors
-    ) {
-        value = withContext(Dispatchers.Default) {
+): State<List<MarkdownBlock>> {
+    val cached = remember(markdown, colors) { MarkdownParser.getCached(markdown, colors) }
+    return produceState(initialValue = cached.orEmpty(), key1 = markdown, key2 = colors) {
+        // Reuse the single-slot warmup even for notes larger than the LRU limit.
+        value = cached ?: withContext(Dispatchers.Default) {
             MarkdownParser.parseBlocks(text = markdown, colors = colors)
         }
     }
+}

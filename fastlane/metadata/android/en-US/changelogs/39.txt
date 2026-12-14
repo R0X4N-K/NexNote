@@ -1,0 +1,3 @@
+- Preview LaTeX formulas offline in Markdown, including tables and quotes.
+- Swipe sideways to read wide formulas.
+- Scroll more smoothly while editing long notes.
