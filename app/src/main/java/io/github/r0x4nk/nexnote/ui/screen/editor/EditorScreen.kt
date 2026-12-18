@@ -1,5 +1,6 @@
 package io.github.r0x4nk.nexnote.ui.screen.editor
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -173,7 +174,10 @@ fun EditorScreen(
             )
         }
     }
-    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    val ime = WindowInsets.ime
+    val isKeyboardVisible by remember(ime, density) {
+        derivedStateOf { ime.getBottom(density) > 0 }
+    }
     val commitActiveEditContent: () -> Unit = {
         if (!uiState.showPreview) {
             NexNoteDebugLog.editor(
@@ -272,7 +276,7 @@ fun EditorScreen(
         state.highlightRange = null
         state.pendingTagScroll = null
         state.showColorPicker = false
-        state.noteSearch = state.noteSearch.open(state.contentFieldValue.text)
+        state.noteSearch = state.noteSearch.open()
     }
     val openVaultAccess: () -> Unit = {
         state.noteSearch = state.noteSearch.close()
@@ -289,7 +293,7 @@ fun EditorScreen(
         }
     }
     val updateSearchQuery: (String) -> Unit = { query ->
-        state.noteSearch = state.noteSearch.updateQuery(query, state.contentFieldValue.text)
+        state.noteSearch = state.noteSearch.updateQuery(query)
     }
     val searchPrevious: () -> Unit = {
         state.noteSearch = state.noteSearch.previous()
@@ -344,14 +348,9 @@ fun EditorScreen(
         uiState = uiState,
         selectedTagsInEditor = selectedTagsInEditor,
         tagsForCurrentNote = tagsForCurrentNote,
-        state = state,
-        density = density
+        state = state
     )
-    EditorNoteSearchEffects(
-        showPreview = uiState.showPreview,
-        state = state,
-        density = density
-    )
+    EditorNoteSearchEffects(uiState.showPreview, state)
 
     val alreadyOnNoteMessage = stringResource(R.string.editor_link_self)
     val linkUnavailableMessage = stringResource(R.string.editor_link_unavailable)
@@ -385,8 +384,9 @@ fun EditorScreen(
             event = "handleBack",
             details = "searchActive=${state.noteSearch.isActive} ${uiState.debugEditorSummary()}"
         )
+        focusManager.clearFocus()
         if (state.noteSearch.isActive) {
-            closeSearch()
+            state.noteSearch = state.noteSearch.close()
         } else {
             commitActiveEditContent()
             scope.launch {

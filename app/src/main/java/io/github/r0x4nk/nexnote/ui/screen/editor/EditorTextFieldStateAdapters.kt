@@ -46,9 +46,10 @@ internal fun EditorScreenState.commitContentTextFieldValue(
     onContentChange: (String, Int?) -> Unit,
     redactContent: Boolean = false
 ): Boolean {
+    val fieldValue = currentContentTextFieldValue()
     val committedValue = EditorContentCommitPolicy.resolve(
         EditorContentCommitInput(
-            fieldValue = currentContentTextFieldValue(),
+            fieldValue = fieldValue,
             rememberedValue = contentFieldValue,
             modelContent = modelContent,
             modelContentVersion = modelContentVersion,
@@ -65,7 +66,9 @@ internal fun EditorScreenState.commitContentTextFieldValue(
     )
     committedValue ?: return false
 
-    setContentFieldValue(committedValue)
+    // Only recovery from the stale initial buffer needs a write back to the field.
+    contentFieldValue = committedValue
+    if (committedValue !== fieldValue) contentTextFieldState.setTextFieldValue(committedValue)
     onContentChange(
         committedValue.text,
         committedValue.selection.end.coerceIn(0, committedValue.text.length)

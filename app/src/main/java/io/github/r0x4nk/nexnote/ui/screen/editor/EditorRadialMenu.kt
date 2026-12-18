@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import io.github.r0x4nk.nexnote.R
@@ -40,7 +41,7 @@ internal fun EditorRadialMenuBindings(
             shortcutAlpha = if (showPreview) {
                 EDITOR_SCROLL_SHORTCUT_NORMAL_ALPHA
             } else {
-                editorEditScrollShortcutAlpha(state)
+                remember(state) { derivedStateOf { editorEditScrollShortcutAlpha(state) } }.value
             },
             scope = scope
         )

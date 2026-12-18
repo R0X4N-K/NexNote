@@ -3,10 +3,7 @@ package io.github.r0x4nk.nexnote.ui.screen.editor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import io.github.r0x4nk.nexnote.domain.model.Tag
-import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun EditorTagEffects(
@@ -14,11 +11,10 @@ internal fun EditorTagEffects(
     uiState: EditorUiState,
     selectedTagsInEditor: String?,
     tagsForCurrentNote: List<Tag>,
-    state: EditorScreenState,
-    density: Density
+    state: EditorScreenState
 ) {
     EditorTagSearchCollectorEffect(viewModel, state)
-    EditorPendingTagScrollEffect(uiState, state, density)
+    EditorPendingTagScrollEffect(uiState, state)
     EditorSelectedTagAvailabilityEffect(
         selectedTagsInEditor = selectedTagsInEditor,
         tagsForCurrentNote = tagsForCurrentNote,
@@ -48,13 +44,12 @@ private fun EditorTagSearchCollectorEffect(
  * preview item and its measured height, keeping the highlighted occurrence near
  * the same viewport anchor used by edit mode.
  * In **edit mode** the pixel Y is computed from the [TextLayoutResult] and the
- * [ScrollState] is animated to the corresponding position.
+ * [ScrollState] moves to the corresponding position.
  */
 @Composable
 private fun EditorPendingTagScrollEffect(
     uiState: EditorUiState,
-    state: EditorScreenState,
-    density: Density
+    state: EditorScreenState
 ) {
     LaunchedEffect(state.pendingTagScroll) {
         val event = state.pendingTagScroll ?: return@LaunchedEffect
@@ -70,39 +65,13 @@ private fun EditorPendingTagScrollEffect(
                     animated = true
                 )
             } else {
-                scrollEditToTagSearch(event, state, density)
+                state.scrollToEditorRange(event.charOffset..event.charOffset + event.tagName.length)
             }
         } finally {
             state.isTagSearchScrolling[0] = false
         }
         state.pendingTagScroll = null
     }
-}
-
-private suspend fun scrollEditToTagSearch(
-    event: TagSearchState,
-    state: EditorScreenState,
-    density: Density
-) {
-    val targetY = editModeTagSearchTargetY(event, state, density) ?: return
-    val viewportHeight = state.unobscuredContentViewportHeightPx
-    val targetScroll = (targetY - viewportHeight * CONTENT_SCROLL_ANCHOR_FRACTION)
-        .toInt()
-        .coerceIn(0, state.contentScrollState.maxValue)
-    state.contentScrollState.animateScrollTo(targetScroll)
-}
-
-private suspend fun editModeTagSearchTargetY(
-    event: TagSearchState,
-    state: EditorScreenState,
-    density: Density
-): Float? {
-    val layout = snapshotFlow { state.textLayoutResult }
-        .first { it != null && it.layoutInput.text.text == state.contentFieldValue.text }
-        ?: return null
-    val safeOffset = event.charOffset.coerceIn(0, layout.layoutInput.text.length)
-    val contentTopPadPx = with(density) { 8.dp.roundToPx() }
-    return contentTopPadPx + layout.getCursorRect(safeOffset).top
 }
 
 @Composable

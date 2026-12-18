@@ -8,11 +8,22 @@ import org.junit.Test
 
 class NoteSearchStateTest {
 
+    private fun NoteSearchState.refresh(content: String) = withMatches(findMatches(content))
+
+    @Test
+    fun `keyboard submission during matching navigates when results arrive`() {
+        val pending = NoteSearchState.Empty.open().updateQuery("one").next()
+        assertNull(pending.currentMatch)
+        assertEquals(8..<11, pending.refresh("one two one").currentMatch)
+        assertEquals(0..<3, pending.updateQuery("two").refresh("two two").currentMatch)
+        assertNull(pending.refresh("absent").currentMatch)
+    }
+
     @Test
     fun `updateQuery finds all case-insensitive matches`() {
         val state = NoteSearchState.Empty
-            .open("Alpha beta alpha")
-            .updateQuery("ALPHA", "Alpha beta alpha")
+            .open()
+            .updateQuery("ALPHA").refresh("Alpha beta alpha")
 
         assertTrue(state.isActive)
         assertEquals(listOf(0..<5, 11..<16), state.matches)
@@ -23,8 +34,8 @@ class NoteSearchStateTest {
     @Test
     fun `next and previous wrap around matches`() {
         val state = NoteSearchState.Empty
-            .open("one two one")
-            .updateQuery("one", "one two one")
+            .open()
+            .updateQuery("one").refresh("one two one")
 
         val second = state.next()
         val wrappedForward = second.next()
@@ -38,9 +49,9 @@ class NoteSearchStateTest {
     @Test
     fun `blank query clears matches while keeping search open`() {
         val state = NoteSearchState.Empty
-            .open("needle")
-            .updateQuery("needle", "needle")
-            .updateQuery("   ", "needle")
+            .open()
+            .updateQuery("needle").refresh("needle")
+            .updateQuery("   ").refresh("needle")
 
         assertTrue(state.isActive)
         assertFalse(state.hasQuery)
@@ -52,8 +63,8 @@ class NoteSearchStateTest {
     @Test
     fun `refresh keeps the selected match ordinal when text changes`() {
         val state = NoteSearchState.Empty
-            .open("one two one")
-            .updateQuery("one", "one two one")
+            .open()
+            .updateQuery("one").refresh("one two one")
             .next()
 
         val refreshed = state.refresh("zero one two one")
@@ -65,8 +76,8 @@ class NoteSearchStateTest {
     @Test
     fun `close resets search state`() {
         val closed = NoteSearchState.Empty
-            .open("needle")
-            .updateQuery("needle", "needle")
+            .open()
+            .updateQuery("needle").refresh("needle")
             .close()
 
         assertEquals(NoteSearchState.Empty, closed)

@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -52,45 +52,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.yield
-
-@OptIn(ExperimentalFoundationApi::class)
-private class EditorContentOutputTransformation(
-    private val searchRanges: List<IntRange>,
-    private val activeSearchRange: IntRange?,
-    private val fallbackRange: IntRange?,
-    private val searchColor: Color,
-    private val activeSearchColor: Color,
-    private val fallbackColor: Color,
-    private val trailingSpacerLines: Int
-) : OutputTransformation {
-    override fun TextFieldBuffer.transformOutput() {
-        searchRanges.forEach { range ->
-            addHighlightStyle(range, length, searchColor)
-        }
-        activeSearchRange?.let { range ->
-            addHighlightStyle(range, length, activeSearchColor)
-        }
-        if (searchRanges.isEmpty() && activeSearchRange == null) {
-            fallbackRange?.let { range ->
-                addHighlightStyle(range, length, fallbackColor)
-            }
-        }
-        repeat(trailingSpacerLines.coerceAtLeast(0)) { append('\n') }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-private fun TextFieldBuffer.addHighlightStyle(
-    range: IntRange,
-    textLength: Int,
-    color: Color
-) {
-    val safeStart = range.first.coerceIn(0, textLength)
-    val safeEnd = (range.last + 1).coerceIn(safeStart, textLength)
-    if (safeEnd > safeStart) {
-        addStyle(SpanStyle(background = color), safeStart, safeEnd)
-    }
-}
 
 @Composable
 internal fun TitleField(
@@ -181,8 +142,11 @@ internal fun ContentField(
     activeSearchRange: IntRange? = null,
     trailingSpacerLines: Int = 0
 ) {
-    val measurer = rememberTextMeasurer(cacheSize = 1)
-    val drawing = remember(textFieldState, measurer) { EditorScrollDrawing(measurer) }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val isEmpty by remember(textFieldState) { derivedStateOf { textFieldState.text.isEmpty() } }
+    val cursorColor = if (readOnly) Color.Transparent else MaterialTheme.colorScheme.primary
+    val drawing = remember(textFieldState, measurer, cursorColor) { EditorScrollDrawing(measurer, cursorColor) }
+    LaunchedEffect(drawing) { drawing.observeViewport() }
     val fallbackHighlightColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
     val searchHighlightColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
     val activeSearchHighlightColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f)
@@ -197,33 +161,18 @@ internal fun ContentField(
             contentEditEvents.tryEmit(Unit)
         }
     }
-    val outputTransformation = remember(
-        highlightRange,
-        searchRanges,
-        activeSearchRange,
-        fallbackHighlightColor,
-        searchHighlightColor,
-        activeSearchHighlightColor,
-        trailingSpacerLines
-    ) {
-        if (
-            highlightRange != null ||
-            searchRanges.isNotEmpty() ||
-            activeSearchRange != null ||
-            trailingSpacerLines > 0
-        ) {
-            EditorContentOutputTransformation(
-                searchRanges = searchRanges,
-                activeSearchRange = activeSearchRange,
-                fallbackRange = highlightRange,
-                searchColor = searchHighlightColor,
-                activeSearchColor = activeSearchHighlightColor,
-                fallbackColor = fallbackHighlightColor,
-                trailingSpacerLines = trailingSpacerLines
-            )
+    val outputTransformation = remember(trailingSpacerLines) {
+        if (trailingSpacerLines > 0) {
+            OutputTransformation { repeat(trailingSpacerLines) { append('\n') } }
         } else {
             null
         }
+    }
+    val highlightedField = with(drawing) {
+        modifier.drawHighlights(
+            scrollState, searchRanges, activeSearchRange, highlightRange,
+            searchHighlightColor, activeSearchHighlightColor, fallbackHighlightColor
+        )
     }
 
     LaunchedEffect(textFieldState, contentEditEvents) {
@@ -241,7 +190,7 @@ internal fun ContentField(
 
     BasicTextField(
         state = textFieldState,
-        modifier = modifier.then(drawing.fieldModifier).onPreviewKeyEvent { event ->
+        modifier = highlightedField.then(drawing.fieldModifier).onPreviewKeyEvent { event ->
             handleEditorTabKey(event, onIndent = onIndent, onOutdent = onOutdent)
         },
         readOnly = readOnly,
@@ -259,7 +208,7 @@ internal fun ContentField(
         },
         decorator = TextFieldDecorator { inner ->
             ContentFieldDecoration(
-                isEmpty = textFieldState.text.isEmpty(),
+                isEmpty = isEmpty,
                 inner = inner,
                 modifier = with(drawing) { Modifier.drawScrollWindow(textFieldState, scrollState) }
             )

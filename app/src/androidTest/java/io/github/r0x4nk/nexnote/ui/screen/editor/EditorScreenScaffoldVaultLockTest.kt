@@ -162,7 +162,7 @@ class EditorScreenScaffoldVaultLockTest {
     }
 }
 
-private fun noOpEditorActions(): EditorScreenActions =
+internal fun noOpEditorActions(): EditorScreenActions =
     EditorScreenActions(
         onBack = {},
         onExport = null,

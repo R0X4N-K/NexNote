@@ -71,6 +71,7 @@ internal class EditorScreenState(
      * the menu down before the user can pick a level.
      */
     var showHeadingMenu by mutableStateOf(false)
+    var contentFocused by mutableStateOf(false)
     var tagsVisible by mutableStateOf(true)
     var tagsPinned by mutableStateOf(false)
     var tagBarHiddenByKeyboard by mutableStateOf(false)

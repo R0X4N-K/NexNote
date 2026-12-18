@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,20 +114,21 @@ internal fun NoteLinkPickerDialog(
 @Composable
 internal fun BoxScope.EditorNoteLinkAutocompletePopup(
     textFieldState: TextFieldState,
-    contentRevision: Int,
-    modelContentVersion: Int,
     targets: List<NoteLinkTarget>,
     enabled: Boolean,
     onTargetSelected: (NoteLinkAutocompleteMatch, NoteLinkTarget) -> Unit,
     onVisibilityChange: (Boolean) -> Unit = {}
 ) {
-    val contentText = textFieldState.text
-    val selection = textFieldState.selection
-    val match = remember(contentRevision, modelContentVersion, contentText.length, selection) {
-        findNoteLinkAutocompleteMatch(contentText, selection)
+    val match by remember(textFieldState, enabled) {
+        derivedStateOf {
+            if (enabled) findNoteLinkAutocompleteMatch(textFieldState.text, textFieldState.selection)
+            else null
+        }
     }
     val suggestions = remember(targets, match?.query) {
-        filterNoteLinkTargets(targets, match?.query.orEmpty(), limit = AUTOCOMPLETE_LIMIT)
+        val query = match?.query
+        if (query == null) emptyList()
+        else filterNoteLinkTargets(targets, query, limit = AUTOCOMPLETE_LIMIT)
     }
     val isVisible = enabled && match != null && suggestions.isNotEmpty()
 

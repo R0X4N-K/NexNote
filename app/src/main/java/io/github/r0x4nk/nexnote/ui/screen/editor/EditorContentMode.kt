@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -175,8 +176,6 @@ internal fun ColumnScope.EditorContentModeBox(
         }
         EditorNoteLinkAutocompletePopup(
             textFieldState = state.contentTextFieldState,
-            contentRevision = state.contentEditRevision,
-            modelContentVersion = uiState.contentVersion,
             targets = noteLinkTargets,
             enabled = !uiState.showPreview &&
                 !uiState.isReadOnly &&
@@ -310,9 +309,13 @@ private fun EditorContentField(
                 bottom = toolbarClearance
             )
             .testTag(EDITOR_CONTENT_FIELD_TAG)
-            .focusRequester(state.contentFocusRequester)
+            .editorContentFocus(state)
     )
 }
+
+internal fun Modifier.editorContentFocus(state: EditorScreenState): Modifier =
+    onFocusChanged { state.contentFocused = it.isFocused }
+        .focusRequester(state.contentFocusRequester)
 
 // Deliberately independent of IME/toolbar visibility: changing this value would
 // replace the focused field's output transformation while the keyboard is hiding.

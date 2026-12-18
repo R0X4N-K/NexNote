@@ -7,11 +7,13 @@ import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import io.github.r0x4nk.nexnote.ui.theme.NexNoteTheme
@@ -27,12 +30,145 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class EditorScrollRenderingTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun focusedCursorDoesNotForceFullNoteDrawingDuringScroll() {
+        val field = TextFieldState("Line of text\n".repeat(9000), TextRange(20))
+        val scroll = ScrollState(0)
+        lateinit var scope: CoroutineScope
+        lateinit var view: View
+        rule.setContent {
+            view = LocalView.current
+            scope = rememberCoroutineScope()
+            NexNoteTheme {
+                ContentField(
+                    field, scroll, onContentEdited = {},
+                    modifier = Modifier.size(300.dp, 400.dp).testTag("content"),
+                    trailingSpacerLines = 5
+                )
+            }
+        }
+        val node = rule.onNodeWithTag("content")
+        node.performTouchInput { click() }
+        node.assertIsFocused()
+        val job = rule.runOnIdle {
+            scope.launch {
+                scroll.scroll {
+                    scrollBy(15f)
+                    awaitCancellation()
+                }
+            }
+        }
+        rule.runOnIdle {
+            val canvas = CountingCanvas(Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888))
+            view.draw(canvas)
+            job.cancel()
+            assertTrue("Characters drawn: ${canvas.characters}", canvas.characters in 1..10000)
+        }
+        node.assertIsFocused()
+        node.performTextInput("X")
+        rule.runOnIdle { assertTrue(field.text.contains("X")) }
+    }
+
+    @Test
+    fun closingKeyboardRemovesCaretWithoutMovingInsertionPoint() {
+        val visible = mutableStateOf(false)
+        lateinit var state: EditorScreenState
+        rule.setContent {
+            state = rememberEditorScreenState(EditorMode.ExistingNote(1L))
+            EditorKeyboardTagBarEffect(visible.value, state)
+            NexNoteTheme {
+                ContentField(
+                    state.contentTextFieldState, state.contentScrollState, onContentEdited = {},
+                    modifier = Modifier.size(300.dp, 400.dp).testTag("content")
+                        .editorContentFocus(state)
+                )
+            }
+        }
+        val node = rule.onNodeWithTag("content")
+        node.performTouchInput { click() }
+        node.performTextInput("text")
+        rule.runOnIdle { visible.value = true }
+        node.assertIsFocused()
+        rule.runOnIdle { visible.value = false }
+        node.assertIsNotFocused()
+        rule.runOnIdle { assertEquals(TextRange(4), state.contentTextFieldState.selection) }
+    }
+
+    @Test
+    fun toolbarMenuAndActiveSelectionPreserveFocusWhenImeHides() {
+        val visible = mutableStateOf(false)
+        lateinit var state: EditorScreenState
+        rule.setContent {
+            state = rememberEditorScreenState(EditorMode.ExistingNote(1L))
+            EditorKeyboardTagBarEffect(visible.value, state)
+            NexNoteTheme {
+                ContentField(
+                    state.contentTextFieldState, state.contentScrollState, onContentEdited = {},
+                    modifier = Modifier.size(300.dp, 400.dp).testTag("content").editorContentFocus(state)
+                )
+            }
+        }
+        val node = rule.onNodeWithTag("content")
+        node.performTouchInput { click() }
+        node.performTextInput("text")
+        rule.runOnIdle {
+            visible.value = true
+            state.showHeadingMenu = true
+        }
+        rule.runOnIdle { visible.value = false }
+        node.assertIsFocused()
+        rule.runOnIdle {
+            visible.value = true
+            state.showHeadingMenu = false
+            state.contentTextFieldState.edit { selection = TextRange(1, 3) }
+        }
+        rule.runOnIdle { visible.value = false }
+        node.assertIsFocused()
+        rule.runOnIdle { assertEquals(TextRange(1, 3), state.contentTextFieldState.selection) }
+    }
+
+    @Test
+    fun manyMatchesChangeVisibleHighlightsWithoutReplacingTextLayout() {
+        val source = "word ".repeat(20000)
+        val field = TextFieldState(source, TextRange.Zero)
+        val scroll = ScrollState(0)
+        val ranges = mutableStateOf(emptyList<IntRange>())
+        lateinit var layout: TextLayoutResult
+        rule.setContent {
+            NexNoteTheme {
+                ContentField(
+                    field, scroll, onContentEdited = { error("Unexpected edit") },
+                    modifier = Modifier.size(300.dp, 400.dp).testTag("content"),
+                    trailingSpacerLines = 5,
+                    searchRanges = ranges.value,
+                    activeSearchRange = ranges.value.firstOrNull(),
+                    onLayoutResult = { layout = it }
+                )
+            }
+        }
+        val node = rule.onNodeWithTag("content")
+        val before = node.captureToImage().asAndroidBitmap()
+        val original = rule.runOnIdle {
+            ranges.value = List(20000) { (it * 5)..(it * 5 + 3) }
+            layout
+        }
+        val highlighted = node.captureToImage().asAndroidBitmap()
+        assertTrue(!before.sameAs(highlighted))
+        rule.runOnIdle {
+            assertSame(original, layout)
+            assertEquals(source, field.text.toString())
+            ranges.value = emptyList()
+        }
+        assertTrue(before.sameAs(node.captureToImage().asAndroidBitmap()))
+    }
 
     @Test
     fun scrollingLongNoteDrawsOnlyNearbyTextAndMatchesStationaryField() {

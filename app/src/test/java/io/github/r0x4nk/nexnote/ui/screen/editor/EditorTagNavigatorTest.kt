@@ -69,4 +69,24 @@ class EditorTagNavigatorTest {
         )
         assertEquals("two", navigator.selectedTagsInEditor.value)
     }
+
+    @Test
+    fun `edits invalidate tag positions and missing tags report an error`() = runTest {
+        val state = MutableStateFlow(EditorUiState(content = "#tag #tag"))
+        val errors = mutableListOf<String>()
+        val navigator = EditorTagNavigator(state) { errors.add(it) }
+        val events = mutableListOf<TagSearchState>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            navigator.tagSearchEvent.take(2).toList(events)
+        }
+
+        navigator.onTagChipClick("tag")
+        state.value = EditorUiState(content = "#tagged #TAG")
+        navigator.onTagChipClick("tag")
+        job.join()
+        assertEquals(listOf(0, 8), events.map { it.charOffset })
+        state.value = EditorUiState(content = "#tag_1")
+        navigator.onTagChipClick("tag")
+        assertEquals(1, errors.size)
+    }
 }

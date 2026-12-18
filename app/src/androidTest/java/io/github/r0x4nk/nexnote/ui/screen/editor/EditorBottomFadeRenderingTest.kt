@@ -14,10 +14,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasImeAction
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -123,6 +129,55 @@ class EditorBottomFadeRenderingTest {
     }
 
     @Test
+    fun searchKeepsQueryFocusUntilImeActionAndSelectsEvenASingleMatch() {
+        lateinit var state: EditorScreenState
+        val text = "row\n".repeat(300) + "needle"
+        composeEditorContentMode(false, text, onStateReady = { state = it })
+        composeRule.runOnIdle { state.noteSearch = NoteSearchState.Empty.open() }
+        val query = composeRule.onNode(hasImeAction(ImeAction.Search))
+        query.assertIsFocused().performTextInput("ne")
+        query.performTextInput("edle")
+        composeRule.waitUntil(3000) {
+            state.noteSearch.query == "needle" && state.noteSearch.hasMatches &&
+                state.contentScrollState.value > 0
+        }
+        query.assertIsFocused()
+        composeRule.runOnIdle { assertEquals(TextRange.Zero, state.contentTextFieldState.selection) }
+        query.performImeAction()
+        val editor = composeRule.onNodeWithTag(EDITOR_CONTENT_FIELD_TAG)
+        editor.assertIsFocused()
+        composeRule.runOnIdle {
+            assertEquals(TextRange(text.length - 6, text.length), state.contentTextFieldState.selection)
+        }
+        editor.performTextInput("replacement")
+        composeRule.runOnIdle {
+            assertEquals(text.dropLast(6) + "replacement", state.contentTextFieldState.text.toString())
+        }
+    }
+
+    @Test
+    fun searchScrollsLastResultAboveFadeWithVisualSpacerLines() {
+        lateinit var state: EditorScreenState
+        val text = "needle\n" + "line\n".repeat(500) + "needle"
+        composeEditorContentMode(false, text, onStateReady = { state = it })
+        composeRule.runOnIdle {
+            state.noteSearch = NoteSearchState.Empty.open().updateQuery("needle")
+        }
+        composeRule.waitUntil { state.noteSearch.matches.size == 2 }
+        composeRule.runOnIdle { state.noteSearch = state.noteSearch.next() }
+        composeRule.onNodeWithTag(EDITOR_CONTENT_FIELD_TAG).assertIsFocused()
+        composeRule.waitUntil(3000) {
+            val bottom = state.textLayoutResult!!.getCursorRect(text.length).bottom -
+                state.contentScrollState.value
+            bottom > 0 && bottom < state.contentScrollState.viewportSize - state.bottomFadeHeightPx
+        }
+        composeRule.runOnIdle {
+            assertEquals(text, state.contentTextFieldState.text.toString())
+            assertEquals(text.length, state.contentTextFieldState.selection.end)
+        }
+    }
+
+    @Test
     fun scrollableEditContentKeepsLastLineAboveFade() {
         lateinit var editorState: EditorScreenState
         var density = 1f
@@ -214,6 +269,15 @@ class EditorBottomFadeRenderingTest {
                         .testTag(EDITOR_FADE_TEST_HOST_TAG)
                 ) {
                     val state = rememberEditorScreenState(EditorMode.NewNote())
+                    if (state.noteSearch.isActive) {
+                        EditorSearchField(
+                            value = state.noteSearch.query,
+                            focusRequester = state.searchFocusRequester,
+                            onValueChange = { state.noteSearch = state.noteSearch.updateQuery(it) },
+                            onSearchNext = { state.noteSearch = state.noteSearch.next() }
+                        )
+                    }
+                    EditorNoteSearchEffects(showPreviewState.value, state)
                     val density = LocalDensity.current.density
                     val uiState = EditorUiState(
                         content = content,

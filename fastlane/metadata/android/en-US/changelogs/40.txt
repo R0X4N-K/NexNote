@@ -1,0 +1,4 @@
+- See matches as you type in search. Use Next, Previous or the keyboard search action to select a match in the editor.
+- Keep matches and tags above the bottom fade.
+- Return to your reading position after previewing a note.
+- Enjoy smoother scrolling, search and tag navigation in long notes.

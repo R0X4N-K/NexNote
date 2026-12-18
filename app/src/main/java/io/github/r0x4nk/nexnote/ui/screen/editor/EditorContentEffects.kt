@@ -2,8 +2,11 @@ package io.github.r0x4nk.nexnote.ui.screen.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
@@ -115,9 +118,6 @@ internal fun EditorPendingContentCommitEffect(
             onContentChange = viewModel::onContentChange,
             redactContent = uiState.redactContentForLogs
         )
-        if (state.noteSearch.isActive) {
-            state.noteSearch = state.noteSearch.refresh(state.contentFieldValue.text)
-        }
     }
 }
 
@@ -202,7 +202,7 @@ private suspend fun editAnchorY(
 ): Float? {
     val layout = withTimeoutOrNull(500) {
         snapshotFlow { state.textLayoutResult }
-            .first { it != null && it.layoutInput.text.text == state.contentFieldValue.text }
+            .first { it != null && it.matchesEditorText(state.contentFieldValue.text) }
     }
     val contentTopPadPx = with(density) { 8.dp.roundToPx() }
     return if (layout != null) {
@@ -218,14 +218,24 @@ private suspend fun editAnchorY(
 /**
  * Hides the floating tag bar when the soft keyboard first appears so the user
  * has more vertical room to type. A small reverse scroll can reveal it again,
- * and closing the keyboard restores it if this effect hid it.
+ * and closing the keyboard restores it if this effect hid it. Dismissing
+ * the IME releases a plain caret, preserving selections and toolbar menus.
  */
 @Composable
 internal fun EditorKeyboardTagBarEffect(
     isKeyboardVisible: Boolean,
     state: EditorScreenState
 ) {
+    val focusManager = LocalFocusManager.current
+    val wasVisible = remember(state) { mutableStateOf(false) }
     LaunchedEffect(isKeyboardVisible) {
+        val dismissed = wasVisible.value && !isKeyboardVisible
+        wasVisible.value = isKeyboardVisible
+        if (dismissed && state.contentFocused && !state.showHeadingMenu && !state.showLinkTypeMenu &&
+            !state.noteSearch.isActive && state.contentTextFieldState.selection.collapsed
+        ) {
+            focusManager.clearFocus()
+        }
         if (isKeyboardVisible) {
             state.showColorPicker = false
             if (!state.tagsPinned && state.tagsVisible) {

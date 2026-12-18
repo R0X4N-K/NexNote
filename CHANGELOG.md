@@ -6,6 +6,16 @@ The format follows Keep a Changelog, and this project uses semantic versioning.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
+### Fixed
+
+- Keep in-note search focused while typing. Next, Previous and the keyboard search action select the match in the editor.
+- Position search results and tags above the bottom fade and restore the reading position when returning from preview.
+- Keep long notes scrolling smoothly past the caret while the tag bar opens or closes.
+- Dismiss the editing caret with the keyboard while keeping the insertion point.
+- Reduce work when highlighting matches in long notes, cycling through tags and opening the keyboard.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

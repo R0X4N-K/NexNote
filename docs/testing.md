@@ -48,6 +48,7 @@ These fixtures belong to the test APK, not the release app.
 | Deferred deletion and undo retention | `PendingImageCleanupTest`, `EditorFileRetentionTest` |
 | ZIP and media export options | `AttachmentBundleExporterTest`, `ExportMediaPolicyTest` |
 | Accessibility | `RadialMenuAccessibilityTest`, `MarkdownTaskAccessibilityTest` |
+| In-note search, selection and bottom fade | `NoteSearchStateTest`, `EditorBottomFadeRenderingTest`, `EditorTagNavigatorTest` |
 | Long notes and wide formulas | `EditorScrollRenderingTest`, `MarkdownPreviewMathTest` |
 | Colors and card metadata | `ColorContrastTest`, `NoteCardMetadataTest` |
 | Shared Markdown and legacy card previews | `ExternalShareImporterTest`, `NoteCardMarkdownRegressionTest` |
@@ -98,6 +99,37 @@ Compare elapsed time, sampled process PSS, extra disk use and main-thread
 heartbeat gaps on the same emulator. The heartbeat detects scheduling stalls
 during the operation. Screen rendering and actual device performance vary with
 the emulator profile and the selected files.
+
+## Editor frame benchmark
+
+Use a disposable emulator with a software keyboard. The opt-in
+`EditorFrameBenchmark` reads a UTF-8 Markdown fixture from the debug app's
+private cache. Keep the fixture out of the repository and APK. With only the
+test emulator connected, run the following from the project root on Linux.
+
+```bash
+./gradlew :app:installDebug :app:installDebugAndroidTest
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell 'run-as io.github.r0x4nk.nexnote.debug sh -c "cat > cache/editor-benchmark.md"' < "$NOTE_FILE"
+adb shell am instrument -w -e class io.github.r0x4nk.nexnote.ui.screen.editor.EditorFrameBenchmark \
+  io.github.r0x4nk.nexnote.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d -s NexEditorFrames:I
+```
+
+Set `NOTE_FILE` to a large multi-paragraph note. Discard the emulator after
+testing. The benchmark uses the editor scaffold with eight test tags and the
+platform frame clock. It runs three rounds of 96 scroll steps across a focused
+caret, six tag bar transitions and a keyboard hide/show cycle. Add
+`-e animateTagsDuringScroll true` before `-e class` for four panel transitions
+during each scroll instead. On gesture navigation devices add
+`-e checkGesture true` and swipe Back when the log requests it.
+
+Compare identical devices, graphics backends, builds and fixtures. Times are
+in milliseconds. `p50`, `p95` and `max` summarize Android FrameMetrics total
+duration. `ui95` covers input handling, animation, layout and drawing.
+`over33` counts frames above 33.33 ms and `lost` counts dropped metric reports.
+Scroll throughput is 96 steps divided by elapsed seconds. The keyboard and
+tag tests include pauses, so their elapsed times do not measure throughput.
 
 ## Reviewing results
 

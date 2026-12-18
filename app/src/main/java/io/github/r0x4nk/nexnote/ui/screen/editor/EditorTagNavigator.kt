@@ -1,5 +1,6 @@
 package io.github.r0x4nk.nexnote.ui.screen.editor
 
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,9 +21,17 @@ internal class EditorTagNavigator(
 
     private var tagCycleIndex: Int = 0
 
+    // Reuse offsets while cycling without retaining an old note or unlocked Vault text.
+    private var indexedContent = WeakReference<String>(null)
+    private var offsets = emptyList<Int>()
+
     fun onTagChipClick(tagName: String) {
         val content = uiState.value.content
-        val occurrences = findTagOccurrences(tagName, content)
+        if (_selectedTagsInEditor.value != tagName || indexedContent.get() !== content) {
+            offsets = findTagOccurrences(tagName, content)
+            indexedContent = WeakReference(content)
+        }
+        val occurrences = offsets
 
         if (_selectedTagsInEditor.value == tagName) {
             if (occurrences.isNotEmpty()) {
@@ -49,6 +58,8 @@ internal class EditorTagNavigator(
     }
 
     fun clearSelection() {
+        indexedContent.clear()
+        offsets = emptyList()
         _selectedTagsInEditor.update { null }
         tagCycleIndex = 0
     }

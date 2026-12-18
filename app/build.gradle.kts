@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val baseVersionCode = 39
+val baseVersionCode = 40
 
 val prepareLegalAssets by tasks.registering(Sync::class) {
     from(rootProject.file("LICENSE")) {
@@ -41,7 +41,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = baseVersionCode
-        versionName = "1.2.0"
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

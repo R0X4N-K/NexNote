@@ -217,7 +217,7 @@ private fun EditorTopBarTitle(
 }
 
 @Composable
-private fun EditorSearchField(
+internal fun EditorSearchField(
     value: String,
     focusRequester: FocusRequester,
     onValueChange: (String) -> Unit,

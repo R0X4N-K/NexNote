@@ -35,8 +35,6 @@ internal fun rememberTogglePreviewPreservingScroll(
     val contentRef = rememberUpdatedState(content)
     val contentVersionRef = rememberUpdatedState(contentVersion)
     val redactContentRef = rememberUpdatedState(redactContent)
-    val textLayoutResultRef = rememberUpdatedState(state.textLayoutResult)
-    val contentViewportHeightPxRef = rememberUpdatedState(state.unobscuredContentViewportHeightPx)
 
     return remember(state, density, viewModel) {
         {
@@ -67,10 +65,10 @@ internal fun rememberTogglePreviewPreservingScroll(
                     viewportFraction = CONTENT_SCROLL_ANCHOR_FRACTION
                 ).coerceIn(0, currentContent.text.length)
             } else {
-                val viewportHeight = contentViewportHeightPxRef.value.coerceAtLeast(1)
+                val viewportHeight = state.unobscuredContentViewportHeightPx.coerceAtLeast(1)
                 val centerY = state.contentScrollState.value +
                     viewportHeight * CONTENT_SCROLL_ANCHOR_FRACTION
-                editModeAnchorOffset(state, currentContent, centerY, textLayoutResultRef.value, density)
+                editModeAnchorOffset(state, currentContent, centerY, state.textLayoutResult, density)
             }
             state.pendingContentScrollAnchor = ContentScrollAnchor(charOffset = anchorOffset)
             state.isRestoringContentScroll[0] = true
@@ -90,7 +88,7 @@ private fun editModeAnchorOffset(
     layout: androidx.compose.ui.text.TextLayoutResult?,
     density: androidx.compose.ui.unit.Density
 ): Int {
-    return if (layout != null && layout.layoutInput.text.text == currentContent.text) {
+    return if (layout != null && layout.matchesEditorText(currentContent.text)) {
         val contentTopPadPx = with(density) { 8.dp.roundToPx() }
         val textY = (centerY - contentTopPadPx).coerceAtLeast(0f)
         layout.getOffsetForPosition(Offset(x = 0f, y = textY))

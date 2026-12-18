@@ -1,11 +1,11 @@
 package io.github.r0x4nk.nexnote.ui.screen.editor
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.filled.PushPin
@@ -33,20 +33,18 @@ internal fun TagChipsEditorRow(
     onTogglePin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val chipScrollState = rememberScrollState()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        LazyRow(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(chipScrollState)
                 .padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            tags.forEach { tag ->
+            items(tags, key = { it.name }) { tag ->
                 TagChip(
                     tagName = tag.name,
                     onClick = { onTagClick(tag.name) },
@@ -54,7 +52,7 @@ internal fun TagChipsEditorRow(
                     compact = true
                 )
             }
-            if (selectedTag != null) {
+            if (selectedTag != null) item {
                 TextButton(onClick = onClearSelection) {
                     Text(
                         text = stringResource(R.string.editor_tag_row_clear),
